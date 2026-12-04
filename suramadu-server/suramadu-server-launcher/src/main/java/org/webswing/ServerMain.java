@@ -169,7 +169,9 @@ public class ServerMain {
                             TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
                     tmf.init(ts); // null -> JDK default cacerts
 
-                    SSLContext sslContext = SSLContext.getInstance("TLS");
+                    // "TLSv1.3" names the highest version; the context still accepts TLS 1.2
+                    // clients. The protocol set itself is pinned below via setIncludeProtocols.
+                    SSLContext sslContext = SSLContext.getInstance("TLSv1.3");
                     sslContext.init(kmf.getKeyManagers(), tmf.getTrustManagers(), null);
 
                     // TLS session resumption — when a connection
