@@ -19,15 +19,11 @@ dependencies {
     implementation 'org.eclipse.jetty.compression:jetty-compression-server:12.1.+'
     runtimeOnly 'org.eclipse.jetty.compression:jetty-compression-gzip:12.1.+'
 
-    implementation 'org.conscrypt:conscrypt-openjdk-uber:2.5.2'
-
     // HTTP/2 + ALPN
     implementation "org.eclipse.jetty.http2:jetty-http2-server:${jettyVersion}"
     implementation "org.eclipse.jetty:jetty-alpn-server:${jettyVersion}"
-
-    // ALPN service provider for Conscrypt (otherwise ALPN goes through JSSE,
-    // which defeats the underscore-SNI fix you wired up)
-    implementation "org.eclipse.jetty:jetty-alpn-conscrypt-server:${jettyVersion}"
+    // ALPN service provider for the JDK's own TLS stack (SunJSSE)
+    runtimeOnly "org.eclipse.jetty:jetty-alpn-java-server:${jettyVersion}"
 }
 
 jar {
@@ -67,7 +63,7 @@ if (project.hasProperty('serverless')) {
             dir.mkdirs()
             new File(dir, 'README.txt').text =
                     'This is a serverless Webswing build. No embedded server is included. '
-                            + 'Deploy to supported Servlet container. (ie. Tomcat)'
+            + 'Deploy to supported Servlet container. (ie. Tomcat)'
         }
     }
     assemble.dependsOn 'copyServerless', 'copyJarToServerless', 'writeServerlessReadme'

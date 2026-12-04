@@ -10,7 +10,7 @@
 # Logs: /opt/suramadu/logs/Suramadu.log (rotated at every start, 10 days kept).
 #
 # Start steps, in order: preflight (JDK lookup + >= 17 check, Shenandoah else G1, newest WAR,
-# JVM dry-run, writes /run/suramadu/launch.env), log rotation, optional cert import.
+# crypto policy, JVM dry-run, writes /run/suramadu/launch.env), log rotation, optional cert import.
 #
 # Optional per-host settings in /etc/default/suramadu (plain KEY=VALUE, all optional):
 #     JAVA_HOME=/opt/jdk-25   JAVA_XMX=2G   JAVA_XMS=64m
@@ -22,6 +22,11 @@
 #     SSL_KEYSTORE=  SSL_KEYSTORE_PASS=changeit
 #     SERVER_CERT_ALIASES="rootca"  SERVER_KEYSTORE=/path/keystore.jks  SERVER_KEYSTORE_PASS=...
 #     APP_JDK_HOME=/path/to/app-jdk  APP_TRUSTSTORE_PASS=changeit
+#     CRYPTO_POLICY=strict             # default; "jdk" = JDK defaults, nothing enforced
+#     MIN_RSA_BITS=2048  MIN_EC_BITS=256  CRYPTO_EXTRA=/path/extra.security
+#     LDAP_VERIFY_HOSTNAME=false       # "true" once the AD certificate matches the configured host
+# Crypto policy: /opt/suramadu/suramadu-crypto.sh writes /run/suramadu/crypto.security from the
+# JDK's defaults; it reaches the server and all application JVMs through JDK_JAVA_OPTIONS.
 # (secrets only in a root-owned, mode 0600 /etc/default/suramadu)
 
 [Unit]
@@ -95,6 +100,29 @@ V=$${VO#*\\\"}\n\
 V=$${V%%%%[!0-9]*}\n\
 if [ \"$${V:-0}\" -lt 17 ]; then echo \"ERROR: Java $${V:-unknown} at $$JB, JDK 17+ required\"; exit 1; fi\n\
 echo \"Java $$V at $$JB\"\n\
+CH=$$B/suramadu-crypto.sh\n\
+RD=$${RUNTIME_DIRECTORY:-/run/suramadu}\n\
+JO=\n\
+case $${CRYPTO_POLICY:-strict} in\n\
+strict)\n\
+  if [ -f \"$$CH\" ]; then\n\
+    MIN_RSA_BITS=$${MIN_RSA_BITS:-2048} MIN_EC_BITS=$${MIN_EC_BITS:-256} CRYPTO_EXTRA=$${CRYPTO_EXTRA:-} sh \"$$CH\" generate \"$$J\" \"$$RD/crypto.security\" >/dev/null || { echo \"ERROR: could not generate the crypto policy\"; exit 1; }\n\
+    JO=-Djava.security.properties=$$RD/crypto.security\n\
+    echo \"Crypto policy: strict (RSA/DSA/DH >= $${MIN_RSA_BITS:-2048} bit, EC >= $${MIN_EC_BITS:-256} bit, TLS >= 1.2)\"\n\
+    if [ -n \"$${SERVER_KEYSTORE:-}\" ] && [ -f \"$$SERVER_KEYSTORE\" ]; then\n\
+      KS_PASS=$${SERVER_KEYSTORE_PASS:-} MIN_RSA_BITS=$${MIN_RSA_BITS:-2048} MIN_EC_BITS=$${MIN_EC_BITS:-256} sh \"$$CH\" check-keystore \"$$J/bin/keytool\" \"$$SERVER_KEYSTORE\" || { echo \"ERROR: $$SERVER_KEYSTORE holds keys below policy\"; exit 1; }\n\
+    fi\n\
+  else\n\
+    echo \"WARN: $$CH missing, starting with the JDK default crypto policy\"\n\
+  fi\n\
+  ;;\n\
+jdk) echo \"WARN: CRYPTO_POLICY=jdk: JDK default crypto policy, key sizes NOT enforced\" ;;\n\
+*) echo \"ERROR: CRYPTO_POLICY must be strict or jdk\"; exit 1 ;;\n\
+esac\n\
+JJO=$${JDK_JAVA_OPTIONS:-}\n\
+if [ -n \"$$JO\" ]; then\n\
+  case \" $$JJO \" in *\" $$JO \"*) ;; *) JJO=\"$${JJO:+$$JJO }$$JO\" ;; esac\n\
+fi\n\
 if \"$$JB\" -XX:+UseShenandoahGC -version >/dev/null 2>&1; then\n\
   GC=-XX:+UseShenandoahGC\n\
 else\n\
@@ -116,10 +144,14 @@ else\n\
   [ -n \"$$W\" ] || { echo \"ERROR: no suramadu-server-*.war in $$B\"; exit 1; }\n\
 fi\n\
 LOGS=$$B/logs\n\
-O=\"-server -Xmx$${JAVA_XMX:-2G} -Xms$${JAVA_XMS:-64m} -Xss228k -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=$$LOGS -XX:ErrorFile=$$LOGS/hs_err_%%p.log -Dcom.sun.jndi.ldap.object.disableEndpointIdentification=true -Dwebswing.websocketMessageSizeLimit=1024000 -Djsse.enableSNIExtension=false --add-modules=java.desktop --add-exports=java.desktop/sun.awt=ALL-UNNAMED --add-exports=java.desktop/sun.awt.dnd=ALL-UNNAMED --add-exports=java.desktop/sun.awt.datatransfer=ALL-UNNAMED --add-exports=java.desktop/sun.awt.image=ALL-UNNAMED --add-exports=java.desktop/sun.java2d=ALL-UNNAMED --add-exports=java.desktop/sun.java2d.pipe=ALL-UNNAMED --add-exports=java.desktop/sun.java2d.loops=ALL-UNNAMED --add-exports=java.desktop/sun.font=ALL-UNNAMED --add-exports=java.desktop/sun.print=ALL-UNNAMED --add-exports=java.desktop/java.awt.peer=ALL-UNNAMED --add-exports=java.desktop/java.awt.dnd=ALL-UNNAMED --add-exports=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.desktop/sun.awt.image=ALL-UNNAMED\"\n\
+O=\"-server -Xmx$${JAVA_XMX:-2G} -Xms$${JAVA_XMS:-64m} -Xss228k -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=$$LOGS -XX:ErrorFile=$$LOGS/hs_err_%%p.log -Dwebswing.websocketMessageSizeLimit=1024000 -Djsse.enableSNIExtension=false --add-modules=java.desktop --add-exports=java.desktop/sun.awt=ALL-UNNAMED --add-exports=java.desktop/sun.awt.dnd=ALL-UNNAMED --add-exports=java.desktop/sun.awt.datatransfer=ALL-UNNAMED --add-exports=java.desktop/sun.awt.image=ALL-UNNAMED --add-exports=java.desktop/sun.java2d=ALL-UNNAMED --add-exports=java.desktop/sun.java2d.pipe=ALL-UNNAMED --add-exports=java.desktop/sun.java2d.loops=ALL-UNNAMED --add-exports=java.desktop/sun.font=ALL-UNNAMED --add-exports=java.desktop/sun.print=ALL-UNNAMED --add-exports=java.desktop/java.awt.peer=ALL-UNNAMED --add-exports=java.desktop/java.awt.dnd=ALL-UNNAMED --add-exports=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.desktop/sun.awt.image=ALL-UNNAMED\"\n\
+if [ \"$${LDAP_VERIFY_HOSTNAME:-false}\" != true ]; then\n\
+  echo \"WARN: LDAPS hostname verification is OFF (LDAP_VERIFY_HOSTNAME=false)\"\n\
+  O=\"$$O -Dcom.sun.jndi.ldap.object.disableEndpointIdentification=true\"\n\
+fi\n\
 BR=$${BRANDING_OPTS--Dorg.webswing.window.theme.primaryColor=0xd70900 -Dorg.webswing.window.theme.secondaryColor=0xd70900 -Dorg.webswing.window.theme.contentBgColor=0xffffff}\n\
 FULL=\"$$O $$GC $$BR $${EXTRA_JVM_OPTS:-}\"\n\
-if ! OV=$$(\"$$JB\" $$FULL -version 2>&1); then\n\
+if ! OV=$$(JDK_JAVA_OPTIONS=\"$$JJO\" \"$$JB\" $$FULL -version 2>&1); then\n\
   echo \"ERROR: the JVM rejects its start options:\"\n\
   echo \"$$OV\"\n\
   exit 1\n\
@@ -135,6 +167,7 @@ fi\n\
   printf 'JVM_OPTS=\"%%s\"\\n' \"$$FULL\"\n\
   printf 'LOGGING_OPT=\"%%s\"\\n' \"$$LP\"\n\
   printf 'SURAMADU_OPTS=\"%%s\"\\n' \"$$SO\"\n\
+  if [ -n \"$$JJO\" ]; then printf 'JDK_JAVA_OPTIONS=\"%%s\"\\n' \"$$JJO\"; fi\n\
   if [ -f \"$$B/dist/ext-lib/libjemalloc.so.2\" ]; then\n\
     printf 'LD_PRELOAD=%%s\\n' \"$$B/dist/ext-lib/libjemalloc.so.2\"\n\
     printf 'MALLOC_CONF=%%s\\n' \"background_thread:true,metadata_thp:auto,dirty_decay_ms:5000,muzzy_decay_ms:5000,tcache_max:16384,narenas:4\"\n\
@@ -150,6 +183,7 @@ if [ -s \"$$L\" ]; then mv \"$$L\" \"$${L}_$$(date +%%Y%%m%%d%%H%%M%%S)\"; fi"
 ExecStartPre=-/bin/sh -c "\
 set -eu\n\
 [ -n \"$${SSL_CERTS:-}$${SERVER_CERT_ALIASES:-}\" ] || exit 0\n\
+CH=$$(pwd -P)/suramadu-crypto.sh\n\
 K=$${RESOLVED_JAVA_HOME:-}/bin/keytool\n\
 [ -x \"$$K\" ] || { echo \"WARN: keytool not found at $$K, skipping certificate import\"; exit 0; }\n\
 T=$$(mktemp -d)\n\
@@ -166,6 +200,9 @@ for e in $${SSL_CERTS:-}; do\n\
   i=0\n\
   for f in \"$$T/$$a\"-*.pem; do\n\
     [ -f \"$$f\" ] || continue\n\
+    if [ \"$${CRYPTO_POLICY:-strict}\" = strict ] && [ -f \"$$CH\" ]; then\n\
+      if ! why=$$(sh \"$$CH\" check-pem \"$$f\"); then echo \"  WARN: NOT importing $$a-$$i: $$why\"; continue; fi\n\
+    fi\n\
     \"$$K\" -delete -keystore \"$$KS\" -storepass \"$$PW\" -alias \"$$a-$$i\" >/dev/null 2>&1 || true\n\
     if \"$$K\" -import -noprompt -trustcacerts -alias \"$$a-$$i\" -file \"$$f\" -keystore \"$$KS\" -storepass \"$$PW\" >/dev/null 2>&1; then echo \"  Imported $$a-$$i\"; else echo \"  WARN: failed to import $$a-$$i\"; fi\n\
     i=$$((i+1))\n\

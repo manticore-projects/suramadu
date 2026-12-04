@@ -215,6 +215,35 @@ On JDK 27 the launcher additionally passes `--enable-final-field-mutation=ALL-UN
 the boot classpath instead of patching the removed `jdk.jsobject` module. Server and
 application JVMs are independent — the Jetty server itself also runs on JDK 17–27.
 
+### Post-Quantum Hybrid TLS (JDK 27)
+
+Because Suramadu already runs on JDK 27, its HTTPS sessions can be protected against
+*harvest now, decrypt later* attacks today. JDK 27's TLS 1.3 stack ([JEP 527](https://openjdk.org/jeps/527))
+negotiates the hybrid key exchange **X25519MLKEM768** (ECDHE + ML-KEM, FIPS 203) by default and
+falls back to classical groups for clients that don't offer it.
+
+To use it:
+
+1. Run the **server JVM** on JDK 27 or later (`JAVA_HOME` or `/etc/default/suramadu`).
+2. Let **Suramadu terminate TLS itself** (Jetty HTTPS in `jetty.properties`, served by the JDK's
+   own TLS provider). Behind a reverse proxy (nginx, Apache, a load balancer) the proxy's TLS
+   library decides instead: OpenSSL 3.5+ supports the same group.
+3. Use a current browser: Chrome / Edge 131+, Firefox 132+.
+
+No configuration is needed. Check it:
+
+```bash
+openssl s_client -connect suramadu.example.com:8443 -groups X25519MLKEM768 -brief </dev/null
+#   Negotiated TLS1.3 group: X25519MLKEM768          (needs OpenSSL 3.5+ on the client)
+```
+
+or in Chrome DevTools → *Security* → *Connection*: `X25519MLKEM768`.
+
+Only the key exchange becomes post-quantum; the server certificate stays classical (RSA / ECDSA).
+That is what protects recorded traffic. JDK 27 is not an LTS release: if you prefer to stay on
+JDK 25 LTS, you get the same automatically with the next LTS. The Docker image (Temurin JRE 21)
+does not include it.
+
 **Beware:** JetBrains Runtime modifies AWT's internal keyboard focus dispatch, which breaks when the toolkit is replaced. Mouse events are unaffected because they bypass the patched focus path.
 
 ### Demo
@@ -229,7 +258,7 @@ Try the [Online JSQLFormatter running on Suramadu](http://jsqlformatter.manticor
 - **SVG Application Icons**
 - better server start scripts supporting SSL certificate registration and WAR version numbers
 - Deduplication of the java libraries in the WAR file, reducing the size drastically
-- **Network resilience** for flaky corporate VPNs (Netskope, Zscaler) — HTTP/2 via ALPN, Conscrypt TLS (tolerates underscored SNI hostnames), per-socket TCP keepalive, 5-minute idle timeouts, TLS session resumption, tuned thread pool with `LowResourceMonitor`
+- **Network resilience** for flaky corporate VPNs (Netskope, Zscaler) — HTTP/2 via ALPN on the JDK's own TLS stack (no native TLS library), per-socket TCP keepalive, 5-minute idle timeouts, TLS session resumption, tuned thread pool with `LowResourceMonitor`
 
 ### Build & Runtime Modernization
 
@@ -267,6 +296,29 @@ suppressions carry a written justification, reviewer and date in
 `config/dependency-check/suppressions.xml`. As of 27.3 the scan reports **zero findings**.
 
 **Proactive hardening** against entire vulnerability classes — not just known CVEs: deserialization allowlists (CWE-502), SSRF scheme validation (CWE-918), XSS content-type enforcement (CWE-79), Zip Slip / path traversal protection (CWE-22), log injection sanitisation (CWE-117), AES-CBC→AES-GCM migration, and HMAC-signed file identifiers.
+
+**Crypto policy** — `run.sh`, the systemd unit and the OpenRC script enforce strong keys by default
+(`CRYPTO_POLICY=strict`): at every start `suramadu-crypto.sh` derives a `java.security` override
+from the installed JDK's own defaults and tightens them to RSA / DSA / DH ≥ 2048 bit, EC ≥ 256 bit,
+TLS ≥ 1.2, no static-RSA key exchange and no MD5 / SHA-1 certificates. The override reaches the
+server JVM **and every application JVM it launches** through `JDK_JAVA_OPTIONS` (children inherit
+it; their log shows `NOTE: Picked up JDK_JAVA_OPTIONS`). This covers LDAPS to Active Directory,
+JDBC over TLS and outgoing HTTPS. Certificates in `SSL_CERTS` that fall below the policy are not
+imported, and a weak key in the server keystore stops the start before a running instance is
+touched.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `CRYPTO_POLICY` | `strict` | `jdk` = JDK defaults only, nothing enforced |
+| `MIN_RSA_BITS` | `2048` | RSA / DSA / DH minimum (BSI TR-02102-1 asks ≥ 3000 for new keys) |
+| `MIN_EC_BITS` | `256` | EC minimum |
+| `CRYPTO_EXTRA` | — | file with further `java.security` lines, appended verbatim |
+| `LDAP_VERIFY_HOSTNAME` | `false` | `true` turns LDAPS host-name verification on (recommended once the AD certificate matches the configured host name) |
+
+Set them in `run.sh`, as environment variables, or in `/etc/default/suramadu` /
+`/etc/conf.d/suramadu`. If a backend (AD, database) still presents a 1024-bit or SHA-1 chain,
+the connection now fails with `Certificates do not conform to algorithm constraints`. Renew that
+certificate, or as a stop-gap set `CRYPTO_POLICY=jdk` and plan the renewal.
 
 **Runtime** — non-root Docker container on Eclipse Temurin JRE 21 (Ubuntu Noble), multi-stage build excluding source and build tools from the image.
 

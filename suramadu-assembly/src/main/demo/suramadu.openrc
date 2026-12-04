@@ -20,6 +20,9 @@
 #   SSL_KEYSTORE= SSL_KEYSTORE_PASS=changeit
 #   SERVER_CERT_ALIASES="rootca" SERVER_KEYSTORE=/path/ks.jks SERVER_KEYSTORE_PASS=...
 #   APP_JDK_HOME=/path/to/app-jdk APP_TRUSTSTORE_PASS=changeit
+#   CRYPTO_POLICY=strict      # default; "jdk" = JDK defaults, nothing enforced (see suramadu-crypto.sh)
+#   MIN_RSA_BITS=2048 MIN_EC_BITS=256 CRYPTO_EXTRA=/path/extra.security
+#   LDAP_VERIFY_HOSTNAME=false   # "true" once the AD certificate matches the configured host name
 # (conf.d file with secrets: root-owned, mode 0600)
 
 name="Suramadu"
@@ -47,7 +50,7 @@ depend() {
 }
 
 preflight() {
-	local B H C CF PF JF LP J JB c f VO V GC W O BR FULL OV LOGS lib
+	local B H C CF PF JF LP J JB c f VO V GC W O BR FULL OV LOGS lib CH CR JO
 	B=$(cd "$directory" && pwd -P) || { eerror "$directory not found"; return 1; }
 	LOGS=$B/logs
 	checkpath -d -o "$command_user" "$LOGS" || return 1
@@ -89,6 +92,37 @@ preflight() {
 	V=${V%%[!0-9]*}
 	if [ "${V:-0}" -lt 17 ]; then eerror "Java ${V:-unknown} at $JB, JDK 17+ required"; return 1; fi
 
+	# Crypto policy for the server JVM and, via JDK_JAVA_OPTIONS, every application JVM it launches
+	CH=$B/suramadu-crypto.sh
+	CR=$B/run/crypto.security
+	JO=
+	case ${CRYPTO_POLICY:-strict} in
+	strict)
+		if [ -f "$CH" ]; then
+			checkpath -d -o "$command_user" "$B/run" || return 1
+			MIN_RSA_BITS=${MIN_RSA_BITS:-2048} MIN_EC_BITS=${MIN_EC_BITS:-256} CRYPTO_EXTRA=${CRYPTO_EXTRA:-} \
+				sh "$CH" generate "$J" "$CR" >/dev/null || { eerror "could not generate the crypto policy"; return 1; }
+			JO=-Djava.security.properties=$CR
+			einfo "Crypto policy: strict (RSA/DSA/DH >= ${MIN_RSA_BITS:-2048} bit, EC >= ${MIN_EC_BITS:-256} bit, TLS >= 1.2)"
+			if [ -n "${SERVER_KEYSTORE:-}" ] && [ -f "$SERVER_KEYSTORE" ]; then
+				KS_PASS=${SERVER_KEYSTORE_PASS:-} MIN_RSA_BITS=${MIN_RSA_BITS:-2048} MIN_EC_BITS=${MIN_EC_BITS:-256} \
+					sh "$CH" check-keystore "$J/bin/keytool" "$SERVER_KEYSTORE" || { eerror "$SERVER_KEYSTORE holds keys below policy"; return 1; }
+			fi
+		else
+			ewarn "$CH missing, starting with the JDK default crypto policy"
+		fi
+		;;
+	jdk) ewarn "CRYPTO_POLICY=jdk: JDK default crypto policy, key sizes NOT enforced" ;;
+	*) eerror "CRYPTO_POLICY must be 'strict' or 'jdk'"; return 1 ;;
+	esac
+	if [ -n "$JO" ]; then
+		case " ${JDK_JAVA_OPTIONS:-} " in
+		*" $JO "*) ;;
+		*) JDK_JAVA_OPTIONS="${JDK_JAVA_OPTIONS:+$JDK_JAVA_OPTIONS }$JO" ;;
+		esac
+		export JDK_JAVA_OPTIONS
+	fi
+
 	if "$JB" -XX:+UseShenandoahGC -version >/dev/null 2>&1; then
 		GC=-XX:+UseShenandoahGC
 	else
@@ -111,7 +145,11 @@ preflight() {
 		[ -n "$W" ] || { eerror "no suramadu-server-*.war in $B"; return 1; }
 	fi
 
-	O="-server -Xmx${JAVA_XMX:-2G} -Xms${JAVA_XMS:-64m} -Xss228k -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=$LOGS -XX:ErrorFile=$LOGS/hs_err_%p.log -Dcom.sun.jndi.ldap.object.disableEndpointIdentification=true -Dwebswing.websocketMessageSizeLimit=1024000 -Djsse.enableSNIExtension=false --add-modules=java.desktop --add-exports=java.desktop/sun.awt=ALL-UNNAMED --add-exports=java.desktop/sun.awt.dnd=ALL-UNNAMED --add-exports=java.desktop/sun.awt.datatransfer=ALL-UNNAMED --add-exports=java.desktop/sun.awt.image=ALL-UNNAMED --add-exports=java.desktop/sun.java2d=ALL-UNNAMED --add-exports=java.desktop/sun.java2d.pipe=ALL-UNNAMED --add-exports=java.desktop/sun.java2d.loops=ALL-UNNAMED --add-exports=java.desktop/sun.font=ALL-UNNAMED --add-exports=java.desktop/sun.print=ALL-UNNAMED --add-exports=java.desktop/java.awt.peer=ALL-UNNAMED --add-exports=java.desktop/java.awt.dnd=ALL-UNNAMED --add-exports=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.desktop/sun.awt.image=ALL-UNNAMED"
+	O="-server -Xmx${JAVA_XMX:-2G} -Xms${JAVA_XMS:-64m} -Xss228k -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=$LOGS -XX:ErrorFile=$LOGS/hs_err_%p.log -Dwebswing.websocketMessageSizeLimit=1024000 -Djsse.enableSNIExtension=false --add-modules=java.desktop --add-exports=java.desktop/sun.awt=ALL-UNNAMED --add-exports=java.desktop/sun.awt.dnd=ALL-UNNAMED --add-exports=java.desktop/sun.awt.datatransfer=ALL-UNNAMED --add-exports=java.desktop/sun.awt.image=ALL-UNNAMED --add-exports=java.desktop/sun.java2d=ALL-UNNAMED --add-exports=java.desktop/sun.java2d.pipe=ALL-UNNAMED --add-exports=java.desktop/sun.java2d.loops=ALL-UNNAMED --add-exports=java.desktop/sun.font=ALL-UNNAMED --add-exports=java.desktop/sun.print=ALL-UNNAMED --add-exports=java.desktop/java.awt.peer=ALL-UNNAMED --add-exports=java.desktop/java.awt.dnd=ALL-UNNAMED --add-exports=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.desktop/sun.awt.image=ALL-UNNAMED"
+	if [ "${LDAP_VERIFY_HOSTNAME:-false}" != true ]; then
+		ewarn "LDAPS hostname verification is OFF (LDAP_VERIFY_HOSTNAME=false)"
+		O="$O -Dcom.sun.jndi.ldap.object.disableEndpointIdentification=true"
+	fi
 	BR=${BRANDING_OPTS--Dorg.webswing.window.theme.primaryColor=0xd70900 -Dorg.webswing.window.theme.secondaryColor=0xd70900 -Dorg.webswing.window.theme.contentBgColor=0xffffff}
 	FULL="$O $GC $BR ${EXTRA_JVM_OPTS:-}"
 	if ! OV=$("$JB" $FULL -version 2>&1); then
@@ -156,6 +194,12 @@ import_certs() (
 		i=0
 		for f in "$T/$a"-*.pem; do
 			[ -f "$f" ] || continue
+			if [ "${CRYPTO_POLICY:-strict}" = strict ] && [ -f "$directory/suramadu-crypto.sh" ]; then
+				if ! why=$(MIN_RSA_BITS=${MIN_RSA_BITS:-2048} MIN_EC_BITS=${MIN_EC_BITS:-256} sh "$directory/suramadu-crypto.sh" check-pem "$f"); then
+					ewarn "  NOT importing $a-$i: $why"
+					continue
+				fi
+			fi
 			"$K" -delete -keystore "$KS" -storepass "$PW" -alias "$a-$i" >/dev/null 2>&1 || true
 			if "$K" -import -noprompt -trustcacerts -alias "$a-$i" -file "$f" -keystore "$KS" -storepass "$PW" >/dev/null 2>&1; then einfo "  Imported $a-$i"; else ewarn "  failed to import $a-$i"; fi
 			i=$((i+1))

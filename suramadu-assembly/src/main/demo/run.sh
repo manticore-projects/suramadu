@@ -48,6 +48,24 @@ SSL_CERTS="
 SSL_KEYSTORE=""
 SSL_KEYSTORE_PASS="changeit"
 
+# ── Crypto policy ──────────────────────────────────────────────────────
+# strict (default): RSA/DSA/DH >= MIN_RSA_BITS, EC >= MIN_EC_BITS, TLS >= 1.2, no static RSA key
+#   exchange, MD5/SHA-1 certificates refused. Derived from the JDK's own defaults by
+#   suramadu-crypto.sh and applied to the server JVM AND the application JVMs Suramadu launches
+#   (through JDK_JAVA_OPTIONS, which child JVMs inherit). Weak certificates in SSL_CERTS are not
+#   imported; a weak key in KEYSTORE aborts the start before the running instance is touched.
+# jdk: JDK defaults only, nothing enforced.
+# Post-quantum hybrid key exchange (X25519MLKEM768) needs no setting: run on JDK 27+.
+CRYPTO_POLICY="${CRYPTO_POLICY:-strict}"
+MIN_RSA_BITS="${MIN_RSA_BITS:-2048}"       # BSI TR-02102-1 asks >= 3000 for new keys
+MIN_EC_BITS="${MIN_EC_BITS:-256}"
+CRYPTO_EXTRA="${CRYPTO_EXTRA:-}"           # optional file of further java.security lines
+CRYPTO_FILE="${BASE}/run/crypto.security"  # generated at every start
+
+# LDAPS hostname verification. "false" keeps the historical behaviour (AD certificates often lack
+# the right SAN); set "true" once the AD certificate matches the host name used in the config.
+LDAP_VERIFY_HOSTNAME="${LDAP_VERIFY_HOSTNAME:-false}"
+
 # Server JVM flags (GC flags are added by check_java). -Xms is the floor idle uncommit can reach.
 JAVA_OPTS="\
  -server -Xmx2G -Xms64m -Xss228k \
@@ -55,7 +73,6 @@ JAVA_OPTS="\
  -XX:+HeapDumpOnOutOfMemoryError \
  -XX:HeapDumpPath=${BASE}/logs/ \
  -XX:ErrorFile=${BASE}/logs/hs_err_%p.log \
- -Dcom.sun.jndi.ldap.object.disableEndpointIdentification=true \
  -Dwebswing.websocketMessageSizeLimit=1024000 \
  -Djsse.enableSNIExtension=false \
  --add-modules=java.desktop \
@@ -73,6 +90,9 @@ JAVA_OPTS="\
  --add-exports=java.base/sun.nio.cs=ALL-UNNAMED \
  --add-opens=java.desktop/sun.awt.image=ALL-UNNAMED \
 "
+if [ "${LDAP_VERIFY_HOSTNAME}" != "true" ]; then
+    JAVA_OPTS="${JAVA_OPTS} -Dcom.sun.jndi.ldap.object.disableEndpointIdentification=true"
+fi
 
 # Window theme. Set to "" for the neutral default theme.
 BRANDING_OPTS="\
@@ -342,10 +362,59 @@ check_java() {
     FULL_OPTS="${JAVA_OPTS} ${GC_OPTS} ${BRANDING_OPTS}"
 }
 
+# Generates the java.security override for the resolved JDK and exports it via JDK_JAVA_OPTIONS,
+# so the server JVM, the preflight dry-run and every child application JVM use the same policy.
+# Checks KEYSTORE (if set) against the policy. Exits non-zero if the policy cannot be applied.
+crypto_setup() {
+    crypto_helper="${BASE}/suramadu-crypto.sh"
+
+    if [ "${LDAP_VERIFY_HOSTNAME}" != "true" ]; then
+        echo "WARN: LDAPS hostname verification is OFF (LDAP_VERIFY_HOSTNAME=false)."
+    fi
+
+    if [ "${CRYPTO_POLICY}" = "jdk" ]; then
+        echo "WARN: CRYPTO_POLICY=jdk -- JDK default crypto policy, key sizes NOT enforced."
+        return 0
+    fi
+    if [ "${CRYPTO_POLICY}" != "strict" ]; then
+        echo "ERROR: CRYPTO_POLICY must be 'strict' or 'jdk', not '${CRYPTO_POLICY}'."
+        exit 1
+    fi
+    if [ ! -f "${crypto_helper}" ]; then
+        echo "WARN: ${crypto_helper} missing -- starting with the JDK default crypto policy."
+        return 0
+    fi
+
+    mkdir -p "$(dirname "${CRYPTO_FILE}")"
+    if ! CRYPTO_POLICY="${CRYPTO_POLICY}" MIN_RSA_BITS="${MIN_RSA_BITS}" MIN_EC_BITS="${MIN_EC_BITS}" \
+         CRYPTO_EXTRA="${CRYPTO_EXTRA}" sh "${crypto_helper}" generate "${JAVA_HOME}" "${CRYPTO_FILE}" > /dev/null; then
+        echo "ERROR: could not generate the crypto policy -- NOT starting."
+        exit 1
+    fi
+
+    case " ${JDK_JAVA_OPTIONS:-} " in
+        *" -Djava.security.properties=${CRYPTO_FILE} "*) ;;
+        *) JDK_JAVA_OPTIONS="${JDK_JAVA_OPTIONS:+${JDK_JAVA_OPTIONS} }-Djava.security.properties=${CRYPTO_FILE}" ;;
+    esac
+    export JDK_JAVA_OPTIONS
+    echo "Crypto policy: strict (RSA/DSA/DH >= ${MIN_RSA_BITS} bit, EC >= ${MIN_EC_BITS} bit, TLS >= 1.2)"
+
+    if [ -n "${KEYSTORE}" ] && [ -f "${KEYSTORE}" ]; then
+        keytool_bin="${JAVA_HOME}/bin/keytool"
+        [ -x "${keytool_bin}" ] || keytool_bin="keytool"
+        if ! KS_PASS="${KEYSTORE_PASS}" MIN_RSA_BITS="${MIN_RSA_BITS}" MIN_EC_BITS="${MIN_EC_BITS}" \
+             sh "${crypto_helper}" check-keystore "${keytool_bin}" "${KEYSTORE}"; then
+            echo "ERROR: ${KEYSTORE} holds keys below policy -- replace them or set CRYPTO_POLICY=jdk. NOT starting."
+            exit 1
+        fi
+    fi
+}
+
 # Everything that can make a (re)start fail, checked BEFORE the running
 # instance is touched. Exits non-zero (and prints why) if the start would fail.
 preflight() {
     check_java
+    crypto_setup
 
     if [ -n "${REQUESTED_VERSION}" ]; then
         find_war_by_version "${REQUESTED_VERSION}" || exit 1
@@ -423,6 +492,16 @@ ${line}"
                     echo "${current_cert}" > "${cert_file}"
 
                     cert_alias="${alias}-${cert_index}"
+
+                    # Never trust a certificate the crypto policy would refuse anyway
+                    if [ "${CRYPTO_POLICY}" = "strict" ] && [ -f "${BASE}/suramadu-crypto.sh" ]; then
+                        if ! why=$(MIN_RSA_BITS="${MIN_RSA_BITS}" MIN_EC_BITS="${MIN_EC_BITS}" \
+                                   sh "${BASE}/suramadu-crypto.sh" check-pem "${cert_file}"); then
+                            echo "    WARN: NOT importing ${cert_alias}: ${why}"
+                            current_cert=""
+                            continue
+                        fi
+                    fi
 
                     # Remove old entry (ignore errors if it doesn't exist)
                     "${keytool_bin}" -delete \
@@ -605,6 +684,11 @@ detach_self() {
             ${TZ:+TZ="${TZ}"} \
             SURAMADU_DETACHED=1 \
             SURAMADU_JAVA_HOME="${JAVA_HOME}" \
+            CRYPTO_POLICY="${CRYPTO_POLICY}" \
+            MIN_RSA_BITS="${MIN_RSA_BITS}" \
+            MIN_EC_BITS="${MIN_EC_BITS}" \
+            ${CRYPTO_EXTRA:+CRYPTO_EXTRA="${CRYPTO_EXTRA}"} \
+            LDAP_VERIFY_HOSTNAME="${LDAP_VERIFY_HOSTNAME}" \
             nohup sh "${self}" "$@" >> "${DETACH_LOG}" 2>&1 < /dev/null &
     )
 
@@ -658,6 +742,7 @@ cmd_start() {
     fi
 
     check_java
+    crypto_setup
     import_ssl_certs
     import_server_cert
 

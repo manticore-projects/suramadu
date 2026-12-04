@@ -1,6 +1,5 @@
 package org.webswing;
 
-import org.conscrypt.Conscrypt;
 import org.eclipse.jetty.alpn.server.ALPNServerConnectionFactory;
 import org.eclipse.jetty.compression.server.CompressionHandler;
 // Jetty 12 EE8
@@ -34,7 +33,6 @@ import java.net.URI;
 import java.nio.channels.SocketChannel;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
-import java.security.Security;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -64,10 +62,6 @@ public class ServerMain {
     static Server server;
 
     public static void main(String[] args) throws Exception {
-        // Register Conscrypt (BoringSSL) as the primary TLS provider
-        // — JSSE rejects underscores in SNI hostnames, Conscrypt does not.
-        Security.insertProviderAt(Conscrypt.newProvider(), 1);
-
         Configuration config = ConfigurationImpl.parse(args);
         System.out.println(config.toString());
         System.setProperty(Constants.SERVER_EMBEDED_FLAG, "true");
@@ -152,7 +146,10 @@ public class ServerMain {
                     AppLogger.error("SSL configuration is invalid. Truststore file "
                                             + trustStoreFile.getAbsolutePath() + " does not exist.");
                 } else {
-                    // Build SSLContext via Conscrypt — used by H1+H2 over TCP
+                    // SSLContext of the JDK's own TLS stack (SunJSSE) — used by H1+H2 over TCP.
+                    // It honours the JDK crypto policy (java.security / suramadu-crypto.sh) and,
+                    // from JDK 27 on, negotiates the hybrid post-quantum key exchange
+                    // X25519MLKEM768 by default (JEP 527).
                     char[] keyStorePassword = resolvePassword(config.getKeystorePassword());
                     KeyStore ks = loadKeyStore(keyStoreFile, keyStorePassword);
 
@@ -172,10 +169,10 @@ public class ServerMain {
                             TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
                     tmf.init(ts); // null -> JDK default cacerts
 
-                    SSLContext sslContext = SSLContext.getInstance("TLS", "Conscrypt");
+                    SSLContext sslContext = SSLContext.getInstance("TLS");
                     sslContext.init(kmf.getKeyManagers(), tmf.getTrustManagers(), null);
 
-                    // TLS session resumption on the Conscrypt context — when a connection
+                    // TLS session resumption — when a connection
                     // IS killed, reconnect is a 1-RTT abbreviated handshake instead of full.
                     SSLSessionContext serverSessionContext = sslContext.getServerSessionContext();
                     if (serverSessionContext != null) {
@@ -187,14 +184,18 @@ public class ServerMain {
                     sslContextFactory.setSslContext(sslContext);
                     sslContextFactory.setSniRequired(false);
                     sslContextFactory.setNeedClientAuth(config.isClientAuthEnabled());
-                    sslContextFactory.setRenegotiationAllowed(true);
+                    // TLS 1.2 renegotiation is not needed (TLS 1.3 has none) and is a DoS vector
+                    sslContextFactory.setRenegotiationAllowed(false);
+                    // TLS 1.2 and 1.3 only, independent of the JDK version and crypto policy
+                    sslContextFactory.setIncludeProtocols("TLSv1.3", "TLSv1.2");
 
                     HttpConfiguration https_config = baseHttpConfiguration();
 
                     SecureRequestCustomizer src = new SecureRequestCustomizer();
                     /* SNI (Server Name Indication) is a TLS extension where the browser sends
-                     * the hostname during the handshake. Jetty 12 has strict SNI checking
-                     * enabled by default — disable it for hostnames with underscores. */
+                     * the hostname during the handshake. Jetty 12 checks it against the
+                     * certificate by default; disabled so installations reached by IP address
+                     * or an alias name not in the certificate keep working. */
                     src.setSniHostCheck(false);
                     https_config.addCustomizer(src);
 
@@ -281,7 +282,6 @@ public class ServerMain {
         server = null;
     }
 
-    /** Common HttpConfiguration for both http and https connectors. */
     /**
      * Loads a key or trust store, auto-detecting its format (JKS, PKCS12 incl. .p12/.pfx, JCEKS)
      * from the file content rather than the extension. Existing JKS stores keep working.
@@ -310,6 +310,7 @@ public class ServerMain {
         return new Password(value).toString().toCharArray();
     }
 
+    /** Common HttpConfiguration for both http and https connectors. */
     private static HttpConfiguration baseHttpConfiguration() {
         HttpConfiguration cfg = new HttpConfiguration();
         cfg.setSendServerVersion(false);
