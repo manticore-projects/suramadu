@@ -114,6 +114,7 @@ NICE_LEVEL=10
 LOG_RETENTION_DAYS=10
 
 PID_FILE="${BASE}/logs/${APP}.pid"
+LEGACY_PID_FILE="${BASE}/logs/WebSwing.pid"   # written by run.sh before the rename
 TAIL_PID_FILE="${BASE}/logs/${APP}-tail.pid"
 LOG_FILE="${BASE}/logs/${APP}.log"
 DETACH_LOG="${BASE}/logs/${APP}-restart.log"
@@ -123,13 +124,13 @@ USAGE="$(basename "$0") -- Suramadu Server
 Usage:
     $(basename "$0") { start | stop | restart | status | list }
     $(basename "$0") -v VERSION { start | restart }
-    $(basename "$0") -d { stop | restart }
+    $(basename "$0") -d stop
     $(basename "$0") -h | --help
 
 Options:
     -v VERSION    Use a specific WAR version (e.g. -v 26.0)
                   Default: auto-detect latest version
-    -d            Force detached mode for stop/restart (see below)
+    -d            Force detached mode for stop (restart is always detached)
 
 Commands:
     start         Start the server
@@ -139,11 +140,17 @@ Commands:
     list          List all available WAR versions
 
 Detached mode:
-    stop/restart are automatically detached when invoked from inside a
-    ${APP} session (e.g. the Jediterm shell). The script re-launches itself
-    as an orphaned daemon with a clean environment, so it survives the
-    server going down. Your session WILL drop; reconnect after ~30-60 s.
-    Output goes to logs/${APP}-restart.log"
+    restart ALWAYS runs detached: preflight runs in the foreground (errors
+    are shown, nothing is touched), then stop + start are handed to an
+    orphaned daemon with a clean environment, so the restart survives the
+    calling shell dying with the server (e.g. the Jediterm shell inside a
+    ${APP} session). Inside a session your shell WILL drop; reconnect after
+    ~30-60 s. stop is detached with -d or when invoked inside a session.
+    Output goes to logs/${APP}-restart.log
+
+Legacy PID file:
+    logs/WebSwing.pid (from before the rename) is adopted as logs/${APP}.pid
+    when no ${APP}.pid exists, so stop/restart/status reach the old instance."
 
 # ── WAR Version Detection ───────────────────────────────────────────────
 
@@ -586,6 +593,30 @@ log_msg() {
     echo "$(date '+%Y-%m-%d %X'): $1" >> "${LOG_FILE}"
 }
 
+# Adopt logs/WebSwing.pid (written by run.sh before the rename) as logs/Suramadu.pid, so every
+# command reaches an instance started under the old name. Only a live java process is adopted:
+# if the legacy file holds the "sh -c" wrapper, its java child is taken; anything else (stale
+# file, reused PID) is discarded rather than killed later.
+adopt_legacy_pid() {
+    [ ! -f "${PID_FILE}" ] && [ -f "${LEGACY_PID_FILE}" ] || return 0
+    lp=$(tr -cd '0-9' < "${LEGACY_PID_FILE}" 2>/dev/null || true)
+    jp=""
+    if [ -n "${lp}" ]; then
+        for cand in "${lp}" $(pgrep -P "${lp}" 2>/dev/null || true); do
+            case "$(ps -o comm= -p "${cand}" 2>/dev/null || true)" in
+                java*) jp="${cand}"; break ;;
+            esac
+        done
+    fi
+    if [ -n "${jp}" ]; then
+        echo "${jp}" > "${PID_FILE}"
+        echo "Adopted legacy $(basename "${LEGACY_PID_FILE}") as ${APP}.pid [${jp}]"
+    else
+        echo "Removing stale legacy $(basename "${LEGACY_PID_FILE}")"
+    fi
+    rm -f "${LEGACY_PID_FILE}"
+}
+
 is_running() {
     [ -f "${PID_FILE}" ] && kill -0 "$(cat "${PID_FILE}")" 2>/dev/null
 }
@@ -694,8 +725,8 @@ detach_self() {
 
     echo ""
     echo "==== ${action} of ${APP} handed over to a detached process"
-    echo "  Log:  ${DETACH_LOG}"
-    echo "  This session will drop in ~2 s. Reconnect after 30-60 s."
+    echo "  Follow: tail -f ${DETACH_LOG}"
+    echo "  Inside a ${APP} session this shell drops in ~2 s; reconnect after 30-60 s."
 }
 
 # ── Commands ─────────────────────────────────────────────────────────────
@@ -893,6 +924,10 @@ fi
 cd "${BASE}"
 
 case "${action}" in
+    start|stop|restart|status) adopt_legacy_pid ;;
+esac
+
+case "${action}" in
     stop|restart)
         if [ "${action}" = "restart" ] && [ "${SURAMADU_DETACHED:-0}" != "1" ]; then
             preflight
@@ -900,7 +935,9 @@ case "${action}" in
         if [ "${SURAMADU_DETACHED:-0}" = "1" ]; then
             # Detached child: give the launching session time to print and exit
             sleep 2
-        elif [ "${DETACH}" -eq 1 ] || inside_server_tree; then
+        elif [ "${action}" = "restart" ] || [ "${DETACH}" -eq 1 ] || inside_server_tree; then
+            # restart: always. A foreground restart dies with the calling shell whenever that
+            # shell lives inside the server (detection is not reliable), leaving the server down.
             detach_self
             exit 0
         fi

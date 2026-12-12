@@ -5,9 +5,10 @@
 .DESCRIPTION
     run.ps1 { start | stop | restart | status | list }
     run.ps1 -v VERSION { start | restart }
-    run.ps1 -d { stop | restart }
+    run.ps1 -d stop
     run.ps1 -h | --help
 
+    restart always runs detached; logs\WebSwing.pid is adopted as logs\Suramadu.pid.
     Same command line as run.sh. All logic lives here; run.bat only launches this script.
     ASCII only on purpose: Windows PowerShell 5.1 misreads UTF-8 without BOM.
 #>
@@ -67,6 +68,7 @@ $LowPriority      = $true      # Windows equivalent of "nice -n 10": BelowNormal
 
 $LogDir    = Join-Path $Base 'logs'
 $PidFile   = Join-Path $LogDir "$App.pid"
+$LegacyPidFile = Join-Path $LogDir 'WebSwing.pid'   # written by the scripts before the rename
 $LogFile   = Join-Path $LogDir "$App.log"
 $DetachLog = Join-Path $LogDir "$App-restart.log"
 $Launcher  = Join-Path $LogDir "$App-launch.cmd"
@@ -153,13 +155,13 @@ function Show-Help {
     Write-Host 'Usage:'
     Write-Host '    run.ps1 { start | stop | restart | status | list }'
     Write-Host '    run.ps1 -v VERSION { start | restart }'
-    Write-Host '    run.ps1 -d { stop | restart }'
+    Write-Host '    run.ps1 -d stop'
     Write-Host '    run.ps1 -h | --help'
     Write-Host ''
     Write-Host 'Options:'
     Write-Host '    -v VERSION    Use a specific WAR version (e.g. -v 26.0)'
     Write-Host '                  Default: auto-detect latest version'
-    Write-Host '    -d            Force detached mode for stop/restart (see below)'
+    Write-Host '    -d            Force detached mode for stop (restart is always detached)'
     Write-Host ''
     Write-Host 'Commands:'
     Write-Host '    start         Start the server'
@@ -169,11 +171,17 @@ function Show-Help {
     Write-Host '    list          List all available WAR versions'
     Write-Host ''
     Write-Host 'Detached mode:'
-    Write-Host "    stop/restart are automatically detached when invoked from inside a"
-    Write-Host "    $App session (e.g. the Jediterm shell). The script re-launches itself"
-    Write-Host '    as a hidden background process, so it survives the server going down.'
-    Write-Host '    Your session WILL drop; reconnect after ~30-60 s.'
+    Write-Host '    restart ALWAYS runs detached: preflight runs in the foreground (errors'
+    Write-Host '    are shown, nothing is touched), then stop + start are handed to a hidden'
+    Write-Host '    background process, so the restart survives the calling shell dying with'
+    Write-Host "    the server (e.g. the Jediterm shell inside a $App session). Inside a"
+    Write-Host '    session your shell WILL drop; reconnect after ~30-60 s.'
+    Write-Host '    stop is detached with -d or when invoked inside a session.'
     Write-Host "    Output goes to logs\$App-restart.log"
+    Write-Host ''
+    Write-Host 'Legacy PID file:'
+    Write-Host "    logs\WebSwing.pid (from before the rename) is adopted as logs\$App.pid"
+    Write-Host "    when no $App.pid exists, so stop/restart/status reach the old instance."
     Write-Host ''
 }
 
@@ -579,6 +587,37 @@ function Test-ServerRunning {
     return ($null -ne $proc -and $proc.ProcessName -match '^(java|javaw|cmd)$')
 }
 
+# Adopt logs\WebSwing.pid (written before the rename) as logs\Suramadu.pid, so every command
+# reaches an instance started under the old name. Only a live java process is adopted: if the
+# legacy file holds the cmd.exe launcher, its java child is taken; anything else (stale file,
+# reused PID) is discarded rather than killed later.
+function Use-LegacyPid {
+    if ((Test-Path -LiteralPath $PidFile) -or -not (Test-Path -LiteralPath $LegacyPidFile)) { return }
+    $legacyName = Split-Path -Leaf $LegacyPidFile
+    $javaPid = $null
+    $raw = Get-Content -LiteralPath $LegacyPidFile -Raw -ErrorAction SilentlyContinue
+    if ($raw -and $raw.Trim() -match '^\d+$') {
+        $lp = [int]$raw.Trim()
+        $table = @(Get-ProcessTable)
+        foreach ($p in $table) {
+            if ([int]$p.ProcessId -eq $lp -and $p.Name -match '^javaw?\.exe$') { $javaPid = $lp; break }
+        }
+        if ($null -eq $javaPid) {
+            foreach ($p in $table) {
+                if ([int]$p.ParentProcessId -eq $lp -and $p.Name -match '^javaw?\.exe$') { $javaPid = [int]$p.ProcessId; break }
+            }
+        }
+    }
+    if ($null -ne $javaPid) {
+        if (-not (Test-Path -LiteralPath $LogDir)) { [void](New-Item -ItemType Directory -Path $LogDir) }
+        $javaPid | Out-File -FilePath $PidFile -Encoding ASCII -NoNewline
+        Write-Host "Adopted legacy $legacyName as $App.pid [$javaPid]"
+    } else {
+        Write-Host "Removing stale legacy $legacyName"
+    }
+    Remove-Item -LiteralPath $LegacyPidFile -Force -ErrorAction SilentlyContinue
+}
+
 function Get-ProcessTable {
     try {
         return @(Get-CimInstance -ClassName Win32_Process -ErrorAction Stop |
@@ -707,8 +746,8 @@ function Invoke-Detached {
 
     Write-Host ''
     Write-Host "==== $Action of $App handed over to a detached process"
-    Write-Host "  Log:  $DetachLog"
-    Write-Host '  This session will drop in ~2 s. Reconnect after 30-60 s.'
+    Write-Host "  Follow: Get-Content -Wait -Tail 50 `"$DetachLog`""
+    Write-Host "  Inside a $App session this shell drops in ~2 s; reconnect after 30-60 s."
 }
 
 # -- Commands --------------------------------------------------------------
@@ -890,13 +929,17 @@ if ($IsDetachedChild) {
     try { Start-Transcript -Path $DetachLog -Force | Out-Null } catch { }
 }
 
+if ($Action -in @('start', 'stop', 'restart', 'status')) { Use-LegacyPid }
+
 if ($Action -eq 'stop' -or $Action -eq 'restart') {
     if ($Action -eq 'restart' -and -not $IsDetachedChild) { Invoke-Preflight }
     if ($IsDetachedChild) {
         # Detached child: give the launching session time to print and exit
         Start-Sleep -Seconds 2
     }
-    elseif ($ForceDetach -or (Test-InsideServerTree)) {
+    elseif ($Action -eq 'restart' -or $ForceDetach -or (Test-InsideServerTree)) {
+        # restart: always. A foreground restart dies with the calling shell whenever that
+        # shell lives inside the server (detection is not reliable), leaving the server down.
         Invoke-Detached
         exit 0
     }

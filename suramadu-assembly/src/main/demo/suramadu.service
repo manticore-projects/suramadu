@@ -10,7 +10,8 @@
 # Logs: /opt/suramadu/logs/Suramadu.log (rotated at every start, 10 days kept).
 #
 # Start steps, in order: preflight (JDK lookup + >= 17 check, Shenandoah else G1, newest WAR,
-# crypto policy, JVM dry-run, writes /run/suramadu/launch.env), log rotation, optional cert import.
+# crypto policy, JVM dry-run, writes /run/suramadu/launch.env), takeover of an instance started
+# by run.sh (logs/Suramadu.pid or legacy logs/WebSwing.pid), log rotation, optional cert import.
 #
 # Optional per-host settings in /etc/default/suramadu (plain KEY=VALUE, all optional):
 #     JAVA_HOME=/opt/jdk-25   JAVA_XMX=2G   JAVA_XMS=64m
@@ -174,6 +175,33 @@ fi\n\
   fi\n\
 } > \"$$OUT\"\n\
 echo \"Preflight OK: $$(basename \"$$W\"), $$JB, $$GC\""
+# Takeover of an instance started by run.sh (logs/Suramadu.pid, or logs/WebSwing.pid from before
+# the rename): it would keep the port. Runs after preflight, so a broken setup never stops it.
+# Privileged ("+"): that instance usually belongs to another user. Only a live java process is
+# stopped (if the file holds the "sh -c" wrapper, its java child); stale files are just removed.
+ExecStartPre=+/bin/sh -c "\
+set -u\n\
+for F in logs/Suramadu.pid logs/WebSwing.pid; do\n\
+  [ -f \"$$F\" ] || continue\n\
+  P=$$(tr -cd 0-9 < \"$$F\")\n\
+  J=\n\
+  if [ -n \"$$P\" ]; then\n\
+    for c in $$P $$(pgrep -P $$P 2>/dev/null); do\n\
+      case $$(ps -o comm= -p $$c 2>/dev/null) in java*) J=$$c; break;; esac\n\
+    done\n\
+  fi\n\
+  if [ -n \"$$J\" ]; then\n\
+    echo \"Stopping instance started by run.sh ($$F, PID $$J)\"\n\
+    kill $$J 2>/dev/null\n\
+    n=0\n\
+    while kill -0 $$J 2>/dev/null && [ $$n -lt 30 ]; do sleep 1; n=$$((n+1)); done\n\
+    kill -9 $$J 2>/dev/null\n\
+    sleep 1\n\
+    if kill -0 $$J 2>/dev/null; then echo \"ERROR: PID $$J from $$F still running\"; exit 1; fi\n\
+  fi\n\
+  rm -f \"$$F\"\n\
+done\n\
+exit 0"
 ExecStartPre=-/bin/sh -c "\
 set -eu\n\
 D=$$(pwd -P)/logs\n\

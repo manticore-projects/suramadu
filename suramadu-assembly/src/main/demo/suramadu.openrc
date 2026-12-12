@@ -9,6 +9,8 @@
 #   session, which dies together with the old server. Progress: logs/Suramadu.log and
 #   `rc-service suramadu status`.
 # Check only: rc-service suramadu preflight
+# Migration: start stops an instance started by run.sh (logs/Suramadu.pid or legacy
+#   logs/WebSwing.pid) after a successful preflight, so it never fights over the port.
 #
 # Optional per-host settings in /etc/conf.d/suramadu (sourced by OpenRC; all optional):
 #   directory=/opt/suramadu   command_user=suramadu:suramadu
@@ -223,8 +225,37 @@ import_certs() (
 	exit 0
 )
 
+# Takeover of an instance started by run.sh (logs/Suramadu.pid, or logs/WebSwing.pid from before
+# the rename): it would keep the port. Called after preflight, so a broken setup never stops it.
+# Only a live java process is stopped (if the file holds the "sh -c" wrapper, its java child);
+# stale files are just removed.
+takeover_runsh() (
+	for F in "$directory/logs/Suramadu.pid" "$directory/logs/WebSwing.pid"; do
+		[ -f "$F" ] || continue
+		P=$(tr -cd 0-9 < "$F")
+		J=
+		if [ -n "$P" ]; then
+			for c in $P $(pgrep -P "$P" 2>/dev/null); do
+				case $(ps -o comm= -p "$c" 2>/dev/null) in java*) J=$c; break;; esac
+			done
+		fi
+		if [ -n "$J" ]; then
+			ewarn "Stopping instance started by run.sh ($F, PID $J)"
+			kill "$J" 2>/dev/null
+			n=0
+			while kill -0 "$J" 2>/dev/null && [ $n -lt 30 ]; do sleep 1; n=$((n+1)); done
+			kill -9 "$J" 2>/dev/null
+			sleep 1
+			if kill -0 "$J" 2>/dev/null; then eerror "PID $J from $F still running"; exit 1; fi
+		fi
+		rm -f "$F"
+	done
+	exit 0
+)
+
 start_pre() {
 	preflight || return 1
+	takeover_runsh || return 1
 	rotate_logs
 	import_certs
 	return 0
