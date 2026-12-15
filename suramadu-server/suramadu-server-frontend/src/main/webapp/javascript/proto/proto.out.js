@@ -299,7 +299,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.AppFrameMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.AppFrameMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -415,6 +425,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -1069,7 +1084,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.AccessibilityMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.AccessibilityMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -1199,6 +1224,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -1539,7 +1569,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.AccessibilityHierarchyMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.AccessibilityHierarchyMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -1569,6 +1609,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -1804,7 +1849,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.FocusEventMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.FocusEventMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -1850,6 +1905,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             if (!Object.hasOwnProperty.call(message, "type"))
                 throw $util.ProtocolError("missing required 'type'", { instance: message });
@@ -2066,7 +2126,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.StartApplicationMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.StartApplicationMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -2076,6 +2146,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -2207,7 +2282,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.LinkActionMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.LinkActionMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -2225,6 +2310,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             if (!Object.hasOwnProperty.call(message, "action"))
                 throw $util.ProtocolError("missing required 'action'", { instance: message });
@@ -2462,7 +2552,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.WindowMoveActionMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.WindowMoveActionMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -2496,6 +2596,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -2701,7 +2806,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.CopyEventMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.CopyEventMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -2733,6 +2848,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -2923,7 +3043,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.PasteRequestMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.PasteRequestMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -2941,6 +3071,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -3152,7 +3287,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.FileDialogEventMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.FileDialogEventMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -3194,6 +3339,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             if (!Object.hasOwnProperty.call(message, "eventType"))
                 throw $util.ProtocolError("missing required 'eventType'", { instance: message });
@@ -3432,7 +3582,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.WindowSwitchMsg();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.WindowSwitchMsg();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -3454,6 +3614,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             if (!Object.hasOwnProperty.call(message, "id"))
                 throw $util.ProtocolError("missing required 'id'", { instance: message });
@@ -3755,7 +3920,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.WindowMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.WindowMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -3837,6 +4012,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             if (!Object.hasOwnProperty.call(message, "id"))
                 throw $util.ProtocolError("missing required 'id'", { instance: message });
@@ -4279,7 +4459,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.WindowSwitchMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.WindowSwitchMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -4301,6 +4491,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             if (!Object.hasOwnProperty.call(message, "id"))
                 throw $util.ProtocolError("missing required 'id'", { instance: message });
@@ -4492,7 +4687,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.WindowPartialContentMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.WindowPartialContentMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -4522,6 +4727,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -4775,7 +4985,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.JsEvalRequestMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.JsEvalRequestMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -4813,6 +5033,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -5088,7 +5313,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.JsParamMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.JsParamMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -5116,6 +5351,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -5292,7 +5532,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.JSObjectMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.JSObjectMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -5306,6 +5556,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -5458,7 +5713,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.JavaObjectRefMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.JavaObjectRefMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -5478,6 +5743,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -5652,7 +5922,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.JsResultMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.JsResultMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -5674,6 +5954,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -5839,7 +6124,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.PlaybackInfoMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.PlaybackInfoMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -5857,6 +6152,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -6041,7 +6341,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.PixelsAreaRequestMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.PixelsAreaRequestMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -6071,6 +6381,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -6334,7 +6649,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.ComponentTreeMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.ComponentTreeMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -6394,6 +6719,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -6631,7 +6961,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.ActionEventMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.ActionEventMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -6657,6 +6997,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -6860,7 +7205,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.AudioEventMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.AudioEventMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -6890,6 +7245,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };
@@ -7147,7 +7507,17 @@ $root.appFrameProtoOut = (function() {
                 long = 0;
             if (long > $Reader.recursionLimit)
                 throw Error("maximum nesting depth exceeded");
-            var end = length === undefined ? reader.len : reader.pos + length, message = new $root.appFrameProtoOut.CursorChangeEventMsgOutProto();
+            var end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.appFrameProtoOut.CursorChangeEventMsgOutProto();
             while (reader.pos < end) {
                 var tag = reader.uint32();
                 if (tag === error)
@@ -7181,6 +7551,11 @@ $root.appFrameProtoOut = (function() {
                     reader.skipType(tag & 7, long);
                     break;
                 }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
             }
             return message;
         };

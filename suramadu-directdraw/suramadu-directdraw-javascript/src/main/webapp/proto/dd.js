@@ -134,7 +134,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.WebImageProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.WebImageProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -170,6 +180,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "width"))
                             throw $util.ProtocolError("missing required 'width'", { instance: message });
@@ -379,7 +394,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.DrawInstructionProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.DrawInstructionProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -394,8 +419,14 @@ $root.org = (function() {
                                         message.args = [];
                                     if ((tag & 7) === 2) {
                                         var end2 = reader.uint32() + reader.pos;
+                                        if (end2 > reader.len)
+                                            throw RangeError("index out of range");
+                                        reader.len = end2;
                                         while (reader.pos < end2)
                                             message.args.push(reader.uint32());
+                                        if (reader.pos !== end2)
+                                            throw RangeError("index out of range");
+                                        reader.len = end;
                                     } else
                                         message.args.push(reader.uint32());
                                     break;
@@ -408,6 +439,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "inst"))
                             throw $util.ProtocolError("missing required 'inst'", { instance: message });
@@ -837,7 +873,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.DrawConstantProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.DrawConstantProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -923,6 +969,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "id"))
                             throw $util.ProtocolError("missing required 'id'", { instance: message });
@@ -1215,7 +1266,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.FontFaceProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.FontFaceProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -1237,6 +1298,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "name"))
                             throw $util.ProtocolError("missing required 'name'", { instance: message });
@@ -1391,7 +1457,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.ColorProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.ColorProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -1405,6 +1481,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "rgba"))
                             throw $util.ProtocolError("missing required 'rgba'", { instance: message });
@@ -1537,7 +1618,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.ImageProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.ImageProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -1551,6 +1642,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "data"))
                             throw $util.ProtocolError("missing required 'data'", { instance: message });
@@ -1737,7 +1833,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.TransformProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.TransformProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -1771,6 +1877,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         return message;
                     };
@@ -1928,7 +2039,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.CombinedProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.CombinedProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -1939,8 +2060,14 @@ $root.org = (function() {
                                         message.ids = [];
                                     if ((tag & 7) === 2) {
                                         var end2 = reader.uint32() + reader.pos;
+                                        if (end2 > reader.len)
+                                            throw RangeError("index out of range");
+                                        reader.len = end2;
                                         while (reader.pos < end2)
                                             message.ids.push(reader.uint32());
+                                        if (reader.pos !== end2)
+                                            throw RangeError("index out of range");
+                                        reader.len = end;
                                     } else
                                         message.ids.push(reader.uint32());
                                     break;
@@ -1949,6 +2076,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         return message;
                     };
@@ -2087,7 +2219,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.GlyphProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.GlyphProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -2101,6 +2243,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         return message;
                     };
@@ -2267,7 +2414,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.RectangleProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.RectangleProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -2293,6 +2450,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "x"))
                             throw $util.ProtocolError("missing required 'x'", { instance: message });
@@ -2474,7 +2636,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.EllipseProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.EllipseProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -2500,6 +2672,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "x"))
                             throw $util.ProtocolError("missing required 'x'", { instance: message });
@@ -2699,7 +2876,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.RoundRectangleProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.RoundRectangleProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -2733,6 +2920,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "x"))
                             throw $util.ProtocolError("missing required 'x'", { instance: message });
@@ -2951,7 +3143,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.ArcProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.ArcProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -2989,6 +3191,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "x"))
                             throw $util.ProtocolError("missing required 'x'", { instance: message });
@@ -3212,7 +3419,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.PathProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.PathProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -3227,8 +3444,14 @@ $root.org = (function() {
                                         message.type = [];
                                     if ((tag & 7) === 2) {
                                         var end2 = reader.uint32() + reader.pos;
+                                        if (end2 > reader.len)
+                                            throw RangeError("index out of range");
+                                        reader.len = end2;
                                         while (reader.pos < end2)
                                             message.type.push(reader.int32());
+                                        if (reader.pos !== end2)
+                                            throw RangeError("index out of range");
+                                        reader.len = end;
                                     } else
                                         message.type.push(reader.int32());
                                     break;
@@ -3238,8 +3461,14 @@ $root.org = (function() {
                                         message.points = [];
                                     if ((tag & 7) === 2) {
                                         var end2 = reader.uint32() + reader.pos;
+                                        if (end2 > reader.len)
+                                            throw RangeError("index out of range");
+                                        reader.len = end2;
                                         while (reader.pos < end2)
                                             message.points.push(reader.float());
+                                        if (reader.pos !== end2)
+                                            throw RangeError("index out of range");
+                                        reader.len = end;
                                     } else
                                         message.points.push(reader.float());
                                     break;
@@ -3248,6 +3477,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "windingOdd"))
                             throw $util.ProtocolError("missing required 'windingOdd'", { instance: message });
@@ -3490,7 +3724,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.FontProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.FontProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -3520,6 +3764,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "family"))
                             throw $util.ProtocolError("missing required 'family'", { instance: message });
@@ -3762,7 +4011,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.StrokeProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.StrokeProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -3789,8 +4048,14 @@ $root.org = (function() {
                                         message.dash = [];
                                     if ((tag & 7) === 2) {
                                         var end2 = reader.uint32() + reader.pos;
+                                        if (end2 > reader.len)
+                                            throw RangeError("index out of range");
+                                        reader.len = end2;
                                         while (reader.pos < end2)
                                             message.dash.push(reader.float());
+                                        if (reader.pos !== end2)
+                                            throw RangeError("index out of range");
+                                        reader.len = end;
                                     } else
                                         message.dash.push(reader.float());
                                     break;
@@ -3803,6 +4068,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "width"))
                             throw $util.ProtocolError("missing required 'width'", { instance: message });
@@ -4094,7 +4364,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.LinearGradientProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.LinearGradientProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -4121,8 +4401,14 @@ $root.org = (function() {
                                         message.colors = [];
                                     if ((tag & 7) === 2) {
                                         var end2 = reader.uint32() + reader.pos;
+                                        if (end2 > reader.len)
+                                            throw RangeError("index out of range");
+                                        reader.len = end2;
                                         while (reader.pos < end2)
                                             message.colors.push(reader.fixed32());
+                                        if (reader.pos !== end2)
+                                            throw RangeError("index out of range");
+                                        reader.len = end;
                                     } else
                                         message.colors.push(reader.fixed32());
                                     break;
@@ -4132,8 +4418,14 @@ $root.org = (function() {
                                         message.fractions = [];
                                     if ((tag & 7) === 2) {
                                         var end2 = reader.uint32() + reader.pos;
+                                        if (end2 > reader.len)
+                                            throw RangeError("index out of range");
+                                        reader.len = end2;
                                         while (reader.pos < end2)
                                             message.fractions.push(reader.float());
+                                        if (reader.pos !== end2)
+                                            throw RangeError("index out of range");
+                                        reader.len = end;
                                     } else
                                         message.fractions.push(reader.float());
                                     break;
@@ -4146,6 +4438,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "xStart"))
                             throw $util.ProtocolError("missing required 'xStart'", { instance: message });
@@ -4418,7 +4715,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.RadialGradientProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.RadialGradientProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -4449,8 +4756,14 @@ $root.org = (function() {
                                         message.colors = [];
                                     if ((tag & 7) === 2) {
                                         var end2 = reader.uint32() + reader.pos;
+                                        if (end2 > reader.len)
+                                            throw RangeError("index out of range");
+                                        reader.len = end2;
                                         while (reader.pos < end2)
                                             message.colors.push(reader.fixed32());
+                                        if (reader.pos !== end2)
+                                            throw RangeError("index out of range");
+                                        reader.len = end;
                                     } else
                                         message.colors.push(reader.fixed32());
                                     break;
@@ -4460,8 +4773,14 @@ $root.org = (function() {
                                         message.fractions = [];
                                     if ((tag & 7) === 2) {
                                         var end2 = reader.uint32() + reader.pos;
+                                        if (end2 > reader.len)
+                                            throw RangeError("index out of range");
+                                        reader.len = end2;
                                         while (reader.pos < end2)
                                             message.fractions.push(reader.float());
+                                        if (reader.pos !== end2)
+                                            throw RangeError("index out of range");
+                                        reader.len = end;
                                     } else
                                         message.fractions.push(reader.float());
                                     break;
@@ -4474,6 +4793,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "xCenter"))
                             throw $util.ProtocolError("missing required 'xCenter'", { instance: message });
@@ -4705,7 +5029,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.PointsProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.PointsProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -4716,8 +5050,14 @@ $root.org = (function() {
                                         message.points = [];
                                     if ((tag & 7) === 2) {
                                         var end2 = reader.uint32() + reader.pos;
+                                        if (end2 > reader.len)
+                                            throw RangeError("index out of range");
+                                        reader.len = end2;
                                         while (reader.pos < end2)
                                             message.points.push(reader.sint32());
+                                        if (reader.pos !== end2)
+                                            throw RangeError("index out of range");
+                                        reader.len = end;
                                     } else
                                         message.points.push(reader.sint32());
                                     break;
@@ -4726,6 +5066,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         return message;
                     };
@@ -4882,7 +5227,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.CompositeProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.CompositeProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -4904,6 +5259,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "type"))
                             throw $util.ProtocolError("missing required 'type'", { instance: message });
@@ -5150,7 +5510,17 @@ $root.org = (function() {
                             long = 0;
                         if (long > $Reader.recursionLimit)
                             throw Error("maximum nesting depth exceeded");
-                        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.org.webswing.directdraw.proto.TextureProto();
+                        var end, message;
+                        if (length === undefined)
+                            end = reader.len;
+                        else {
+                            end = reader.pos + length;
+                            if (end > reader.len)
+                                throw RangeError("index out of range");
+                            length = reader.len;
+                            reader.len = end;
+                        }
+                        message = new $root.org.webswing.directdraw.proto.TextureProto();
                         while (reader.pos < end) {
                             var tag = reader.uint32();
                             if (tag === error)
@@ -5168,6 +5538,11 @@ $root.org = (function() {
                                 reader.skipType(tag & 7, long);
                                 break;
                             }
+                        }
+                        if (length !== undefined) {
+                            if (reader.pos !== end)
+                                throw RangeError("index out of range");
+                            reader.len = length;
                         }
                         if (!Object.hasOwnProperty.call(message, "image"))
                             throw $util.ProtocolError("missing required 'image'", { instance: message });
