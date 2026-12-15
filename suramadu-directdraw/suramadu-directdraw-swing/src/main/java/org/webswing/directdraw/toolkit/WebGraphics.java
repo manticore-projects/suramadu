@@ -7,11 +7,15 @@ import org.webswing.directdraw.util.XorModeComposite;
 import java.awt.*;
 import java.awt.font.TextLayout;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.NoninvertibleTransformException;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
+import java.awt.image.ColorModel;
 import java.awt.image.ImageObserver;
+import java.awt.image.Raster;
 import java.awt.image.RenderedImage;
+import java.awt.image.WritableRaster;
 import java.text.Bidi;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -41,10 +45,11 @@ public class WebGraphics extends AbstractVectorGraphics {
 
   @Override
   public void draw(Shape s) {
+    if (onDemandTexturePaint) {
+      fillUnsupportedPaint(getStroke().createStrokedShape(s));
+      return;
+    }
     if (getStroke() instanceof BasicStroke) {
-      if (onDemandTexturePaint) {
-        thisImage.addInstruction(this, dif.setPaint(createTexture(s, getPaint())));
-      }
       if (thisImage.isFallbackActive()) {
         thisImage.addInstruction(this, dif.drawFallback(s));
       } else {
@@ -63,17 +68,64 @@ public class WebGraphics extends AbstractVectorGraphics {
     }
   }
 
-  private Paint createTexture(Shape s, Paint paint) {
-    Rectangle bounds = s.getBounds();
-    BufferedImage img = new BufferedImage(bounds.width, bounds.height,
-        paint.getTransparency() == Paint.OPAQUE ? BufferedImage.TYPE_INT_RGB
-            : BufferedImage.TYPE_INT_ARGB);
-    Graphics2D g = (Graphics2D) img.getGraphics();
-    g.translate(-bounds.x, -bounds.y);
-    g.setPaint(paint);
-    g.fill(s.getBounds());
-    g.dispose();
-    return new TexturePaint(img, bounds);
+  /**
+   * Rasterizes a shape filled with a Paint the client cannot reproduce (e.g. jsvg's MaskedPaint or any
+   * other custom Paint) and sends it as an image. The PaintContext is sampled at the real device
+   * coordinates, because such paints may depend on device space (masks, device-aligned textures).
+   * Rendering the paint into a scratch image with its own device origin silently breaks them.
+   */
+  private void fillUnsupportedPaint(Shape s) {
+    AffineTransform tx = getTransform();
+    Rectangle dev = tx.createTransformedShape(s).getBounds();
+    Shape clip = getClip();
+    if (clip != null) {
+      dev = dev.intersection(tx.createTransformedShape(clip).getBounds());
+    }
+    if (dev.isEmpty()) {
+      return;
+    }
+    AffineTransform imageTransform;
+    try {
+      imageTransform = tx.createInverse();
+    } catch (NoninvertibleTransformException e) {
+      return;
+    }
+    imageTransform.translate(dev.x, dev.y);
+
+    BufferedImage img = new BufferedImage(dev.width, dev.height, BufferedImage.TYPE_INT_ARGB);
+    Graphics2D g = img.createGraphics();
+    try {
+      // 1. shape coverage in device space (antialiasing and clip honoured)
+      g.setRenderingHints(getRenderingHints());
+      g.translate(-dev.x, -dev.y);
+      g.transform(tx);
+      if (clip != null) {
+        g.clip(clip);
+      }
+      g.setColor(Color.WHITE);
+      g.fill(s);
+
+      // 2. paint pixels at the real device coordinates, kept only where the shape covers
+      PaintContext pc = getPaint().createContext(ColorModel.getRGBdefault(), dev, s.getBounds2D(),
+          tx, getRenderingHints());
+      try {
+        Raster r = pc.getRaster(dev.x, dev.y, dev.width, dev.height);
+        ColorModel cm = pc.getColorModel();
+        WritableRaster wr = cm.createCompatibleWritableRaster(dev.width, dev.height);
+        wr.setDataElements(0, 0, dev.width, dev.height,
+            r.getDataElements(r.getMinX(), r.getMinY(), dev.width, dev.height, null));
+        BufferedImage paintImg = new BufferedImage(cm, wr, cm.isAlphaPremultiplied(), null);
+        g.setTransform(new AffineTransform());
+        g.setClip(null);
+        g.setComposite(AlphaComposite.SrcIn);
+        g.drawImage(paintImg, 0, 0, null);
+      } finally {
+        pc.dispose();
+      }
+    } finally {
+      g.dispose();
+    }
+    writeImage(img, imageTransform);
   }
 
   private BufferedImage toBufferedImage(RenderedImage image) {
@@ -106,7 +158,8 @@ public class WebGraphics extends AbstractVectorGraphics {
   @Override
   public void fill(Shape s) {
     if (onDemandTexturePaint) {
-      thisImage.addInstruction(this, dif.setPaint(createTexture(s, getPaint())));
+      fillUnsupportedPaint(s);
+      return;
     }
     thisImage.addInstruction(this, dif.fill(s, getClip()));
   }
