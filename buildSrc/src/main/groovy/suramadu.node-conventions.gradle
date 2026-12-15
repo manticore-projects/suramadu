@@ -10,7 +10,9 @@ plugins {
 }
 
 node {
-    download = false          // use root-installed Node
+    download = true
+    version = rootProject.findProperty('nodeVersion') ?: '24.+'
+    workDir = rootProject.file('.gradle/nodejs')   // shared with root, downloaded once
     nodeProjectDir = projectDir
 }
 
