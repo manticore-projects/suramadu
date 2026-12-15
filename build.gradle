@@ -10,9 +10,6 @@ plugins {
 
 apply plugin: 'com.github.node-gradle.node'
 
-repositories {
-    mavenCentral()
-}
 
 dependencyCheck {
     nvd {
@@ -51,6 +48,7 @@ tasks.named('dependencyCheckAggregate').configure {
 
 // ─── Node.js (installed at root, shared by frontend subprojects) ─────
 node {
+    distBaseUrl = null   // repository is declared in settings.gradle
     version = nodeVersion
     download = true
     workDir = file('.gradle/nodejs')

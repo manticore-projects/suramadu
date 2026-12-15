@@ -10,6 +10,7 @@ plugins {
 }
 
 node {
+    distBaseUrl = null   // repository is declared in settings.gradle
     download = true
     version = rootProject.findProperty('nodeVersion') ?: '24.+'
     workDir = rootProject.file('.gradle/nodejs')   // shared with root, downloaded once

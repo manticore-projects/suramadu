@@ -6,11 +6,17 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
-    // PREFER_PROJECT: allows plugins (e.g. node-gradle) to add their own repos
-    repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         mavenLocal()
         mavenCentral()
+        ivy {
+            name = 'Node.js'
+            url = 'https://nodejs.org/dist/'
+            patternLayout { artifact 'v[revision]/[artifact](-v[revision]-[classifier]).[ext]' }
+            metadataSources { artifact() }
+            content { includeModule 'org.nodejs', 'node' }
+        }
     }
 }
 
