@@ -69,10 +69,11 @@ public class WebGraphics extends AbstractVectorGraphics {
   }
 
   /**
-   * Rasterizes a shape filled with a Paint the client cannot reproduce (e.g. jsvg's MaskedPaint or any
-   * other custom Paint) and sends it as an image. The PaintContext is sampled at the real device
-   * coordinates, because such paints may depend on device space (masks, device-aligned textures).
-   * Rendering the paint into a scratch image with its own device origin silently breaks them.
+   * Rasterizes a shape filled with a Paint the client cannot reproduce (e.g. jsvg's MaskedPaint or
+   * any other custom Paint) and sends it as an image. The PaintContext is sampled at the real
+   * device coordinates, because such paints may depend on device space (masks, device-aligned
+   * textures). Rendering the paint into a scratch image with its own device origin silently breaks
+   * them.
    */
   private void fillUnsupportedPaint(Shape s) {
     AffineTransform tx = getTransform();
