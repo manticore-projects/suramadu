@@ -1,9 +1,17 @@
 # OSS Scanner sandbox image for Suramadu (audit only - not a distribution artifact).
 # Network is available during this build and removed afterwards: everything Gradle,
 # Node and the tests need is fetched here.
-FROM eclipse-temurin:17-jdk AS jdk17
-FROM eclipse-temurin:27-jdk AS jdk27
-FROM eclipse-temurin:21-jdk
+#
+# Base images are pinned to immutable digests (tag kept for readability).
+# Refresh after upstream releases:
+#   for t in 17 21 27; docker pull eclipse-temurin:$t-jdk-noble; end
+#   docker inspect eclipse-temurin:<N>-jdk-noble --format='{{index .RepoDigests 0}}'
+FROM eclipse-temurin:17-jdk-noble@sha256:1f007816337aa8825999d48a14f2891baee0a52fafe572c17d0b88ddb4163158 AS jdk17
+FROM eclipse-temurin:27-jdk@sha256:aa7488aba88894cbf34bd8f278353741e7382aaa8e53599a21b74dde45bf5351 AS jdk27
+FROM eclipse-temurin:21-jdk-noble@sha256:43151467884a80872f6b3683c08969a8d07188ce3d0c357da52bb7e931c350c1
+
+# Fail RUN steps on any error in a pipeline
+SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
