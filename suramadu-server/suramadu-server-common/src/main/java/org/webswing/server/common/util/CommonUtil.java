@@ -40,7 +40,10 @@ public class CommonUtil {
   private static final Map<String, byte[]> iconMap = new HashMap<>();
   private static URLClassLoader swingBootClassLoader;
 
-  /** Maximum icon dimension (pixels). Both SVG and PNG are scaled to fit. */
+  /**
+   * Maximum icon dimension (pixels) for bitmap icons. SVG icons are passed through as vector data
+   * and scale losslessly in the browser.
+   */
   private static final int MAX_ICON_SIZE = 112;
 
   /**
@@ -116,14 +119,19 @@ public class CommonUtil {
         if (iconMap.containsKey(icon)) {
           return iconMap.get(icon);
         } else {
-          BufferedImage image;
+          byte[] byteIcon;
           if (icon.toLowerCase().endsWith(".svg")) {
-            image = renderSvg(new File(icon), MAX_ICON_SIZE, MAX_ICON_SIZE);
+            // pass SVG through untouched: rasterising it here made the selector scale a small
+            // bitmap up, so icons looked pixelated on large tiles and HiDPI screens
+            byteIcon = java.nio.file.Files.readAllBytes(new File(icon).toPath());
+            if (!isSvg(byteIcon)) {
+              throw new IOException("Not an SVG document: " + icon);
+            }
           } else {
-            image = ImageIO.read(new File(icon));
+            BufferedImage image = ImageIO.read(new File(icon));
             image = scaleToFit(image, MAX_ICON_SIZE, MAX_ICON_SIZE);
+            byteIcon = getPngImage(image);
           }
-          byte[] byteIcon = getPngImage(image);
           iconMap.put(icon, byteIcon);
           return byteIcon;
         }
@@ -132,6 +140,25 @@ public class CommonUtil {
       log.error("Failed to load image {}", icon, e);
       return null;
     }
+  }
+
+  /**
+   * Tells SVG (XML text) icon bytes from PNG ones: skips an optional UTF-8 BOM and leading
+   * whitespace, then expects {@code <}.
+   */
+  public static boolean isSvg(byte[] data) {
+    if (data == null) {
+      return false;
+    }
+    int i = 0;
+    if (data.length >= 3 && (data[0] & 0xFF) == 0xEF && (data[1] & 0xFF) == 0xBB
+        && (data[2] & 0xFF) == 0xBF) {
+      i = 3;
+    }
+    while (i < data.length && Character.isWhitespace(data[i])) {
+      i++;
+    }
+    return i < data.length && data[i] == '<';
   }
 
   /** Supersample factor: render SVG at Nx resolution, then downscale. */

@@ -45,8 +45,17 @@ public class AppRestHandlerImpl extends AbstractAppRestHandler {
       }
       case "/appicon": {
         res.setHeader("Cache-Control", "public, max-age=120");
-        res.setContentType("image/png");
-        sendFile(res, getAppIcon());
+        File appIcon = getAppIcon();
+        if (appIcon != null && appIcon.getName().toLowerCase().endsWith(".svg")) {
+          res.setContentType("image/svg+xml");
+          // served on our origin: never let an SVG icon run script or load anything
+          res.setHeader("Content-Security-Policy",
+              "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+          res.setHeader("X-Content-Type-Options", "nosniff");
+        } else {
+          res.setContentType("image/png");
+        }
+        sendFile(res, appIcon);
         return true;
       }
       case "/ping": {

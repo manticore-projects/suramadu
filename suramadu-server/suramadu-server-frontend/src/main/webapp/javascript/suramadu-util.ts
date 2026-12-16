@@ -358,7 +358,20 @@ export function getImageString(bytes: Uint8Array) {
         }
         data = window.btoa(binary);
     }
-    return 'data:image/png;base64,' + data;
+    return (isSvgBase64(data) ? 'data:image/svg+xml;base64,' : 'data:image/png;base64,') + data;
+}
+
+/** SVG app icons arrive as vector XML (PNG starts with 0x89); sniff the first decoded bytes. */
+function isSvgBase64(data: string | undefined): boolean {
+    if (!data) {
+        return false;
+    }
+    try {
+        const head = window.atob(data.substring(0, 64)).replace(/^\uFEFF|^\xEF\xBB\xBF/, '').trimStart();
+        return head.startsWith('<');
+    } catch (e) {
+        return false;
+    }
 }
 
 

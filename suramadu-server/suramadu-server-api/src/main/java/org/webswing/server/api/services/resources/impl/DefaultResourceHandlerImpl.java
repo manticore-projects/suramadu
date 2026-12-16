@@ -112,7 +112,13 @@ public class DefaultResourceHandlerImpl extends AbstractResourceHandler {
       manifest.setShortName(manifest.getName());
       ManifestIcons icon = new ManifestIcons();
       icon.setSrc(handler.getFullPathMapping() + "/rest/appicon");
-      icon.setSizes("256x256"); // this is just a hardcoded value, not real size
+      String iconPath = config.getIcon();
+      if (iconPath != null && iconPath.toLowerCase().endsWith(".svg")) {
+        icon.setType("image/svg+xml");
+        icon.setSizes("any"); // vector: any size
+      } else {
+        icon.setSizes("256x256"); // this is just a hardcoded value, not real size
+      }
       manifest.setIcons(List.of(icon));
       manifest.setStartUrl(handler.getFullPathMapping());
       manifest.setScope(handler.getFullPathMapping());
