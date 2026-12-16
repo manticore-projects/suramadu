@@ -60,7 +60,12 @@
 	}
 	
     &-btn-thumb {
-        max-width: 150px;
+        // fixed box: SVG icons have no intrinsic size and would otherwise stretch to the label width
+        display: block;
+        width: 112px;
+        height: 112px;
+        margin: 0 auto;
+        object-fit: contain;
     }
 
     &-btn-label {
