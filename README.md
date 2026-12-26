@@ -48,7 +48,7 @@ The complete corresponding source for every released version is in this reposito
 
 ## What's New
 
-### File Dialogs & Downloads (27.5)
+### File Dialogs, Downloads & a Slimmer Server (27.5)
 
 - **`webswing.isolatedFs` is enforced again.** File dialogs, downloads and deletions stay inside the
   transfer folder, symbolic links included.
@@ -56,9 +56,9 @@ The complete corresponding source for every released version is in this reposito
   down, but never up.
 - **Normal browser downloads by default.** Files appear in the browser's download list again and
   open from there. The Save As dialog is opt-in, and now confirms what it saved.
-- **38 of 91 third-party jars removed.** Guice, Guava, BCEL, Commons Lang, IO, Codec, Collections
-  and CLI, Mustache, JSVG, LZ4, Tyrus, Conscrypt, ASM and others are gone; the JDK or a few lines of
-  our own code do their work. This leaves fewer libraries to patch, and a faster start.
+- **The WAR shrinks from 32 MB to 20 MB.** 38 of 91 third-party jars are gone, among them Guice,
+  Guava, BCEL, Commons Lang, IO, Codec, Collections and CLI, Mustache, JSVG, LZ4, Tyrus, Conscrypt
+  and ASM. The JDK or a few lines of our own code do their work. This leaves fewer libraries to patch, and a faster server start.
 - **Application classes stay as compiled.** The class loader redirects calls by changing only the
   call itself, no longer rewriting the class. It is about 20 times faster, and stack traces keep
   their line numbers.
