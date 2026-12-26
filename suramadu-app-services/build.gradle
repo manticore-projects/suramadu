@@ -12,13 +12,9 @@ dependencies {
 
     implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
     implementation "tools.jackson.core:jackson-databind:${jacksonVersion}"
-    implementation "commons-io:commons-io:${commonsIoVersion}"
-    implementation 'org.apache.bcel:bcel:+'
-    implementation "com.google.guava:guava:${guavaVersion}"
     implementation 'com.manticore-projects.tools:zpng-java:+'
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"
 
-    testImplementation 'io.github.lukehutch:fast-classpath-scanner:2.18.1'
 }
 
 jar {

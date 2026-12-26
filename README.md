@@ -56,9 +56,15 @@ The complete corresponding source for every released version is in this reposito
   down, but never up.
 - **Normal browser downloads by default.** Files appear in the browser's download list again and
   open from there. The Save As dialog is opt-in, and now confirms what it saved.
-- **Fewer libraries in the application JVM.** The connection from the application to the server uses
-  the JDK's own WebSocket client. Tyrus and the `jakarta.websocket` API are gone; all settings
-  (truststore, host name check, proxy, timeouts) work as before.
+- **38 of 91 third-party jars removed.** Guice, Guava, BCEL, Commons Lang, IO, Codec, Collections
+  and CLI, Mustache, JSVG, LZ4, Tyrus, Conscrypt, ASM and others are gone; the JDK or a few lines of
+  our own code do their work. This leaves fewer libraries to patch, and a faster start.
+- **Application classes stay as compiled.** The class loader redirects calls by changing only the
+  call itself, no longer rewriting the class. It is about 20 times faster, and stack traces keep
+  their line numbers.
+- **The connection from the application to the server** uses the JDK's own WebSocket client. All
+  settings (truststore, host name check, proxy, timeouts) work as before.
+- **The SBOM lists what is shipped**, without compile, test and analysis tools.
 - **Headless Java runtimes and slim containers work.** Applications died at startup with an
   `UnsatisfiedLinkError` if the runtime had no `libawt_xawt.so` (`*-jre-headless` packages) or the
   host had no X11 client libraries. Suramadu detects both and uses the JDK's headless AWT library
@@ -67,7 +73,8 @@ The complete corresponding source for every released version is in this reposito
 
 **Check when upgrading:** with `webswing.isolatedFs` on, dialogs could previously leave the transfer
 folder. An application that relied on this needs `webswingFileDialogSandbox` for the directory, or
-`isolatedFs` off.
+`isolatedFs` off. A custom security module which used one of the removed libraries from the server
+must bring its own copy (`classPath` of the module).
 
 See [File Dialogs and Downloads](#file-dialogs-and-downloads) and
 [Browser Configuration Tips](#browser-configuration-tips).
@@ -287,7 +294,7 @@ Try the [Online JSQLFormatter running on Suramadu](http://jsqlformatter.manticor
 
 - **Node.js 24 LTS** — migrated from Node 10; Webpack 5, TypeScript 5, Dart Sass
 - **Gradle build system** — fast, incremental builds
-- **All dependencies updated** — Jetty 12, Jackson 3, Guava, Log4j2, SLF4J 2.0, Apache Commons, Protocol Buffers, LZ4, and more
+- **All dependencies updated** — Jetty 12, Jackson 3, Log4j2, SLF4J 2.0, Apache Shiro, Protocol Buffers, and more
 
 ### Performance
 
@@ -569,7 +576,6 @@ notices the AGPL obliges us to preserve. They are internal identifiers, not prod
 | Jackson | 3.+     | JSON serialization |
 | Protocol Buffers | 3.+     | Binary wire format (DirectDraw) |
 | Apache Shiro | 3.+     | Authentication & authorization |
-| Guava | 33.+    | Core utilities |
 | Log4j 2 | 2.+     | Logging framework |
 | SLF4J | 2.+     | Logging facade |
 | Webpack | 5.+     | JavaScript bundling |
