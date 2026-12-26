@@ -382,7 +382,7 @@ public class CommonUtil {
    * from suramadu-classloader-whitelists.properties.
    *
    * Only JARs matching the whitelist patterns are included — server-only JARs (jetty, shiro, asm,
-   * tyrus, etc.) are excluded. Falls back to loading all JARs if no whitelist is configured.
+   * etc.) are excluded. Falls back to loading all JARs if no whitelist is configured.
    *
    * Filtering is done inside Main.getFilesFromPath() BEFORE jarEntryAsFile() mangles the names — so
    * glob patterns match against original JAR basenames.

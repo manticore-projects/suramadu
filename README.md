@@ -56,6 +56,9 @@ The complete corresponding source for every released version is in this reposito
   down, but never up.
 - **Normal browser downloads by default.** Files appear in the browser's download list again and
   open from there. The Save As dialog is opt-in, and now confirms what it saved.
+- **Fewer libraries in the application JVM.** The connection from the application to the server uses
+  the JDK's own WebSocket client. Tyrus and the `jakarta.websocket` API are gone; all settings
+  (truststore, host name check, proxy, timeouts) work as before.
 
 **Check when upgrading:** with `webswing.isolatedFs` on, dialogs could previously leave the transfer
 folder. An application that relied on this needs `webswingFileDialogSandbox` for the directory, or

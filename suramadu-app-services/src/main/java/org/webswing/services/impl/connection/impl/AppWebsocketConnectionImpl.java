@@ -1,6 +1,5 @@
 package org.webswing.services.impl.connection.impl;
 
-import jakarta.websocket.*;
 import org.webswing.Constants;
 import org.webswing.model.SyncObjectResponse;
 import org.webswing.model.app.in.ServerToAppFrameMsgIn;
@@ -15,41 +14,29 @@ import org.webswing.util.AppLogger;
 import org.webswing.util.ClassLoaderUtil;
 import org.webswing.util.ProtoMapper;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
-import java.nio.ByteBuffer;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-@ClientEndpoint
 public class AppWebsocketConnectionImpl implements ServerConnection {
 
   private static int maxReconnectRetries = 5;
-  private static int maxMessageSize = Integer.getInteger(Constants.WEBSOCKET_MESSAGE_SIZE,
-      Constants.WEBSOCKET_MESSAGE_SIZE_DEFAULT_VALUE);
   private static long messageTimeout = Long.getLong(Constants.WEBSOCKET_MESSAGE_TIMEOUT,
       Constants.WEBSOCKET_MESSAGE_TIMEOUT_DEFAULT);
   private static long syncTimeout = Long.getLong(Constants.SWING_START_SYS_PROP_SYNC_TIMEOUT,
       Constants.SWING_START_SYS_PROP_SYNC_TIMEOUT_DEFAULT_VALUE);
 
   /**
-   * Hard upper bound on how long a single outbound frame may block the calling thread.
-   * <p>
-   * Session.getAsyncRemote().setSendTimeout() is NOT sufficient: Jetty completes the returned
-   * Future through a plain CountDownLatch callback, and if that callback is never invoked (the
-   * server side went away without closing the TCP connection) the untimed get() parks forever.
-   * Because this send is called from the EDT and from the paint dispatcher while holding
-   * {@code sendLock}, an unbounded wait freezes the whole application — the process then survives
-   * as an orphan that the server can never reap.
+   * Hard upper bound on how long a single outbound frame may block the calling thread. Sends happen
+   * on the EDT and on the paint dispatcher, so an unbounded wait for a server that went away without
+   * closing the TCP connection would freeze the whole application, and leave it behind as an orphan
+   * that the server can never reap.
    */
   private static final long SEND_TIMEOUT_MS = Long.getLong("webswing.websocket.sendTimeoutMs",
       messageTimeout > 0 ? messageTimeout : 30000L);
@@ -59,9 +46,7 @@ public class AppWebsocketConnectionImpl implements ServerConnection {
 
   private String serverUrl;
   private MessageListener messageListener;
-  private Session session;
-
-  private ByteArrayOutputStream partialMsg = new ByteArrayOutputStream();
+  private volatile WebSocketClient connection;
 
   private Map<String, SyncObjectResponse> syncCallResposeMap =
       Collections.synchronizedMap(new ConcurrentHashMap<>());
@@ -69,8 +54,6 @@ public class AppWebsocketConnectionImpl implements ServerConnection {
   private Timer reconnectTimer = new Timer(true);
   private AtomicBoolean reconnectScheduled = new AtomicBoolean(false);
   private AtomicBoolean interruptReconnect = new AtomicBoolean(false);
-
-  private Object sendLock = new Object();
 
   public AppWebsocketConnectionImpl() {}
 
@@ -89,7 +72,9 @@ public class AppWebsocketConnectionImpl implements ServerConnection {
 
     AppLogger.info("Starting websocket connection to server [" + serverUrl + "].");
     try {
-      WebSocketClient.getClient().connectToServer(this, URI.create(serverUrl));
+      WebSocketClient client = open();
+      connection = client; // before the first message arrives, it may be answered at once
+      client.startReceiving();
     } catch (Exception e) {
       AppLogger.error("Failed to connect websocket to server [" + serverUrl + "]!", e.getMessage());
       AppLogger.debug(e.getMessage(), e);
@@ -97,68 +82,61 @@ public class AppWebsocketConnectionImpl implements ServerConnection {
     }
   }
 
-  @OnOpen
-  public void onOpen(Session session) throws Exception {
+  /**
+   * Opens a connection and identifies the application. Other threads can use the connection only
+   * after that, because the server drops an application whose first message is not the handshake.
+   */
+  private WebSocketClient open() throws Exception {
+    // decides between "failed to connect" (reported by the exception) and "closed later"
+    AtomicBoolean settled = new AtomicBoolean(false);
+    WebSocketClient client =
+        WebSocketClient.connect(URI.create(serverUrl), new WebSocketClient.Handler() {
+          @Override
+          public void onMessage(byte[] message) {
+            receive(message);
+          }
+
+          @Override
+          public void onClose(int code, String reason) {
+            if (!settled.compareAndSet(false, true)) {
+              closed(code, reason);
+            }
+          }
+        });
     AppLogger.info("Websocket connection opened to server [" + serverUrl + "].");
 
-    this.session = session;
-
-    session.setMaxBinaryMessageBufferSize(maxMessageSize);
-    session.getAsyncRemote().setSendTimeout(messageTimeout);
-
     AppHandshakeMsgOut handshake = new AppHandshakeMsgOut();
-
     try {
-      String secretMessage = JwtUtil.createHandshakeToken();
-      handshake.setSecretMessage(secretMessage);
+      handshake.setSecretMessage(JwtUtil.createHandshakeToken());
     } catch (Exception e) {
       AppLogger.error("Could not create secret message! Disconnecting...", e);
-      disconnect(CloseReason.CloseCodes.CANNOT_ACCEPT, "Connection not secured!");
+      client.close(WebSocketClient.NORMAL_CLOSURE, "Connection not secured!");
       throw e;
     }
-
     AppToServerFrameMsgOut msgOut = new AppToServerFrameMsgOut();
     msgOut.setHandshake(handshake);
+    client.send(protoMapper.encodeProto(msgOut), SEND_TIMEOUT_MS);
 
-    sendMessage(msgOut);
+    if (!settled.compareAndSet(false, true)) {
+      throw new IOException("Connection closed during the handshake");
+    }
+    return client;
   }
 
-  @OnMessage
-  public void onMessage(Session session, byte[] bytes, boolean last) {
-    if (bytes == null) {
-      return;
-    }
-
+  private void receive(byte[] message) {
     try {
-      partialMsg.write(bytes);
-      if (last) {
-        ServerToAppFrameMsgIn msgIn =
-            protoMapper.decodeProto(partialMsg.toByteArray(), ServerToAppFrameMsgIn.class);
-        if (msgIn != null) {
-          messageListener.onMessage(msgIn);
-        }
+      ServerToAppFrameMsgIn msgIn = protoMapper.decodeProto(message, ServerToAppFrameMsgIn.class);
+      if (msgIn != null) {
+        messageListener.onMessage(msgIn);
       }
     } catch (IOException e) {
       AppLogger.error("Could not decode proto message from server [" + serverUrl + "]!", e);
-    } finally {
-      if (last) {
-        try {
-          partialMsg.close();
-        } catch (IOException e) {
-          // ignore
-        }
-        partialMsg = new ByteArrayOutputStream();
-      }
     }
   }
 
-  @OnClose
-  public void onClose(CloseReason closeReason) {
-    AppLogger.info("Websocket closed to server [" + serverUrl + "]"
-        + (closeReason != null
-            ? ", close code [" + closeReason.getCloseCode().getCode() + "], reason ["
-                + closeReason.getReasonPhrase() + "]!"
-            : ""));
+  private void closed(int code, String reason) {
+    AppLogger.info("Websocket closed to server [" + serverUrl + "], close code [" + code
+        + "], reason [" + reason + "]!");
 
     if (!Util.getWebToolkit().getSessionWatchdog().isTerminated()) {
       scheduleReconnect(0);
@@ -199,12 +177,6 @@ public class AppWebsocketConnectionImpl implements ServerConnection {
     interruptReconnect.set(true);
   }
 
-  @OnError
-  public void onError(Session session, Throwable t) {
-    AppLogger.error("Websocket error on server [" + serverUrl + "]!", t.getMessage());
-    AppLogger.debug(t.getMessage(), t);
-  }
-
   @Override
   public void handleSyncMessageResult(ServerToAppFrameMsgIn msgIn, AppFrameMsgIn frame) {
     String correlationId = null;
@@ -233,8 +205,9 @@ public class AppWebsocketConnectionImpl implements ServerConnection {
 
   @Override
   public void sendMessage(final AppToServerFrameMsgOut msgOut) {
-    if (session == null || !session.isOpen()) {
-      AppLogger.debug("Cannot send message, session closed!");
+    WebSocketClient current = connection;
+    if (current == null || !current.isOpen()) {
+      AppLogger.debug("Cannot send message, connection closed!");
       return;
     }
 
@@ -243,37 +216,12 @@ public class AppWebsocketConnectionImpl implements ServerConnection {
       Util.getWebToolkit().recordFrame(msgOut.getAppFrameMsgOut());
     }
 
-    boolean timedOut = false;
-
     try {
-      byte[] encoded = protoMapper.encodeProto(msgOut);
-      synchronized (sendLock) {
-        Future<Void> pending = session.getAsyncRemote().sendBinary(ByteBuffer.wrap(encoded));
-        try {
-          pending.get(SEND_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-        } catch (TimeoutException e) {
-          pending.cancel(true);
-          timedOut = true;
-        }
-      }
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      AppLogger.error("Interrupted sending msg to server [" + serverUrl + "] , session ["
-          + session.getId() + "]", e.getMessage());
+      current.send(protoMapper.encodeProto(msgOut), SEND_TIMEOUT_MS);
+    } catch (IOException e) {
+      // a failed send drops the connection, which schedules the reconnect
+      AppLogger.error("Error sending msg to server [" + serverUrl + "]", e.getMessage());
       AppLogger.debug(e.getMessage(), e);
-    } catch (IOException | ExecutionException e) {
-      AppLogger.error(
-          "Error sending msg to server [" + serverUrl + "] , session [" + session.getId() + "]",
-          e.getMessage());
-      AppLogger.debug(e.getMessage(), e);
-    }
-
-    if (timedOut) {
-      // Deliberately outside sendLock. Closing the session makes onClose() fire, which schedules a
-      // reconnect via the existing retry machinery — the right recovery for a link that stalled.
-      AppLogger.error("Websocket send to server [" + serverUrl + "] timed out after "
-          + SEND_TIMEOUT_MS + "ms, dropping the connection to force a reconnect.");
-      disconnect(CloseReason.CloseCodes.GOING_AWAY, "Send timeout");
     }
   }
 
@@ -309,20 +257,10 @@ public class AppWebsocketConnectionImpl implements ServerConnection {
 
   @Override
   public void close(String reason) {
-    disconnect(CloseReason.CloseCodes.NORMAL_CLOSURE, reason);
-  }
-
-  private void disconnect(CloseReason.CloseCodes closeCode, String reason) {
     AppLogger.info("Disconnecting websocket to server [" + serverUrl + "].");
-    if (session != null && session.isOpen()) {
-      try {
-        session.close(new CloseReason(closeCode, reason));
-      } catch (IOException e) {
-        AppLogger.error(
-            "Failed to destroy websocket connection, session [" + session.getId() + "]!",
-            e.getMessage());
-        AppLogger.debug(e.getMessage(), e);
-      }
+    WebSocketClient current = connection;
+    if (current != null) {
+      current.close(WebSocketClient.NORMAL_CLOSURE, reason);
     }
   }
 
