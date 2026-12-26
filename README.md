@@ -1,13 +1,13 @@
 <div align="center">
 
-# Suramadu 27.4
+# Suramadu 27.5
 
 ### Swing in the Browser
 
 [![Build](https://img.shields.io/github/actions/workflow/status/manticore-projects/suramadu/Gradle.yml?branch=master&style=for-the-badge&logo=githubactions&logoColor=white&label=Build)](https://github.com/manticore-projects/suramadu/actions/workflows/Gradle.yml)
 [![CodeQL Findings](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmanticore-projects%2Fsuramadu%2Fbadges%2Fcodeql.json&style=for-the-badge&logo=github&logoColor=white)](https://github.com/manticore-projects/suramadu/actions/workflows/codeql.yml)
 [![Known CVEs](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmanticore-projects%2Fsuramadu%2Fbadges%2Fcve.json&style=for-the-badge&logo=owasp&logoColor=white)](https://github.com/manticore-projects/suramadu/actions/workflows/dependency-check.yml)
-[![Version](https://img.shields.io/badge/Version-27.4-orange?style=for-the-badge)](https://github.com/manticore-projects/suramadu/releases)
+[![Version](https://img.shields.io/badge/Version-27.5-orange?style=for-the-badge)](https://github.com/manticore-projects/suramadu/releases)
 [![JDK 17+](https://img.shields.io/badge/JDK-17%2B%20%7C%2021%20%7C%2025%20%7C%2027-blue?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Node.js 24](https://img.shields.io/badge/Node.js-24%20LTS-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-red?style=for-the-badge)](https://www.gnu.org/licenses/agpl-3.0)
@@ -20,7 +20,7 @@
 
 <br/>
 
-[Getting Started](#getting-started) · [Build](#build-instructions) · [Upgrading](#upgrading-from-the-webswing-named-releases) · [What's New](#whats-new) · [Architecture](#architecture)
+[Getting Started](#getting-started) · [Build](#build-instructions) · [Browser Tips](#browser-configuration-tips) · [Upgrading](#upgrading-from-the-webswing-named-releases) · [What's New](#whats-new) · [Architecture](#architecture)
 
 ---
 
@@ -47,6 +47,22 @@ The complete corresponding source for every released version is in this reposito
 ---
 
 ## What's New
+
+### File Dialogs & Downloads (27.5)
+
+- **`webswing.isolatedFs` is enforced again.** File dialogs, downloads and deletions stay inside the
+  transfer folder, symbolic links included.
+- **Sandbox directory per dialog.** A dialog can be limited to one server directory: users can go
+  down, but never up.
+- **Normal browser downloads by default.** Files appear in the browser's download list again and
+  open from there. The Save As dialog is opt-in, and now confirms what it saved.
+
+**Check when upgrading:** with `webswing.isolatedFs` on, dialogs could previously leave the transfer
+folder. An application that relied on this needs `webswingFileDialogSandbox` for the directory, or
+`isolatedFs` off.
+
+See [File Dialogs and Downloads](#file-dialogs-and-downloads) and
+[Browser Configuration Tips](#browser-configuration-tips).
 
 ### Screenshots, Runtime Theming, Web Fonts & Host Properties (27.4)
 
@@ -147,11 +163,10 @@ are kept as fallbacks, and the Java `JFileChooser` / `Clipboard` APIs are unchan
   in the window while a dialog is open. A completed upload now auto-approves a visible
   (server-browsing) chooser as well (`webswing.uploadAutoApprove`, default on).
 - **Per-dialog local / server choice.** An application can decide, per dialog, whether a chooser
-  browses the client or the server — no global switch required — via `JFileChooser` client
-  properties: `webswingFileDialogMode` = `"local"` (native picker) or `"server"` (server file
-  system), and `webswingUploadAutoApprove` (`Boolean`).
-- **Native Save As.** On Chromium, downloads stream to a user-chosen location through the browser's
-  save dialog; other browsers keep the default download.
+  browses the client or the server — no global switch required. See
+  [File Dialogs and Downloads](#file-dialogs-and-downloads).
+- **Native Save As.** On Chromium, downloads can stream to a user-chosen location through the
+  browser's save dialog (`directSave: true`; off by default since 27.5).
 - **Installable app window (PWA).** A web manifest lets the application install as a standalone
   window — no tab strip or address bar, a taskbar icon per deployment. In fullscreen on Chromium,
   system shortcuts (`Ctrl+W`, `Ctrl+T`) reach the Swing application instead of the browser via the
@@ -340,9 +355,9 @@ certificate, or as a stop-gap set `CRYPTO_POLICY=jdk` and plan the renewal.
 
 ```bash
 # Download the latest release
-curl -LO https://github.com/manticore-projects/suramadu/releases/latest/download/suramadu-27.4.0.zip
-unzip suramadu-27.4.0.zip
-cd suramadu-27.4.0
+curl -LO https://github.com/manticore-projects/suramadu/releases/latest/download/suramadu-27.5.0.zip
+unzip suramadu-27.5.0.zip
+cd suramadu-27.5.0
 
 # Start the server
 ./run.sh start
@@ -359,6 +374,101 @@ open http://localhost:8080
 ./run.sh restart    # Stop + Start
 ./run.sh status     # Check if the server is running
 ```
+
+---
+
+## File Dialogs and Downloads
+
+### File dialogs
+
+A `JFileChooser` works without any change. An application can also set client properties on a single
+dialog. They are plain strings, so no dependency on Suramadu is needed, and they have no effect
+when the application runs on a desktop.
+
+| Client property | Value | Effect |
+|---|---|---|
+| `webswingFileDialogMode` | `"local"` | the browser's file picker, files of the user's computer |
+| | `"server"` | the Swing dialog, files of the server |
+| `webswingFileDialogSandbox` | absolute path (`String` or `File`) | the Swing dialog, limited to this server directory and everything below; also reaches a directory outside the transfer folder when `webswing.isolatedFs` is on |
+| `webswingUploadAutoApprove` | `Boolean` | confirm the dialog as soon as the upload is complete |
+
+```java
+JFileChooser chooser = new JFileChooser();
+chooser.putClientProperty("webswingFileDialogSandbox", "/srv/app/reports");
+chooser.showOpenDialog(parent);
+```
+
+- The sandbox is ignored in `"local"` mode, where no server file is visible anyway.
+- If the directory does not exist or the path is relative, the dialog is refused and the reason is
+  logged.
+- The sandbox limits the dialog, not what the application itself does with `java.io`.
+
+### Downloads
+
+Set in `javascript/suramadu-init.js`, or in the `options` of an embedding page:
+
+| Option | Default | Effect |
+|---|---|---|
+| `directSave` | `false` | `true`: ask for folder and name with the Save As dialog (Chromium on HTTPS). A message confirms the file. Such files are not in the browser's download list. |
+| `openAfterDownload` | `false` | `true`: additionally show PDF, image and text files in a new tab. HTML, SVG and XML are never opened, because their scripts would run inside the session. |
+
+A downloaded file can open in its program by itself, see
+[Browser Configuration Tips](#browser-configuration-tips).
+
+---
+
+## Browser Configuration Tips
+
+### Open downloaded files automatically
+
+A web page cannot start a program such as Excel or LibreOffice, but the browser can do it for every
+download of a file type. Users set this once, or administrators preset it for all workstations.
+It needs normal downloads: files saved with `directSave: true` skip the browser's download list and
+never open by themselves.
+
+| Browser | User: download list, menu of a finished file | Administrator |
+|---|---|---|
+| Firefox | right-click → *Always Open Similar Files* | policy `Handlers` |
+| Chrome | *Always open files of this type* | policies `AutoOpenFileTypes`, `AutoOpenAllowedForURLs` |
+| Edge | *Always open files of this type* | policies `AutoOpenFileTypes`, `AutoOpenAllowedForURLs` |
+| Safari | not available for Office files, open them from the download list | — |
+
+The program that opens is the one the operating system has assigned to the file type.
+
+**Firefox** reads `policies.json` from `/etc/firefox/policies/` on Linux and from the `distribution`
+folder of the Firefox installation on Windows. This applies to downloads from every site:
+
+```json
+{
+  "policies": {
+    "Handlers": {
+      "extensions": {
+        "xlsx": { "action": "useSystemDefault", "ask": false }
+      }
+    }
+  }
+}
+```
+
+**Chrome and Edge** use group policies on Windows (*Administrative Templates*). On Linux, put a JSON
+file into `/etc/opt/chrome/policies/managed/` or `/etc/opt/edge/policies/managed/`:
+
+```json
+{
+  "AutoOpenFileTypes": ["xlsx"],
+  "AutoOpenAllowedForURLs": ["https://suramadu.example.com"]
+}
+```
+
+Set both: without `AutoOpenAllowedForURLs`, the file types open from every site. Restart the browser
+and check the result at `about:policies` (Firefox), `chrome://policy` or `edge://policy`. Try it on
+one workstation before rolling it out.
+
+### Allow new tabs
+
+Links, print previews and `openAfterDownload` open a new tab. If the browser blocks it, allow
+pop-ups for the Suramadu address, or preset this with the policy `PopupsAllowedForUrls` (Chrome,
+Edge) or `PopupBlocking` (Firefox).
 
 ---
 
@@ -393,7 +503,7 @@ cd suramadu
 
 ```bash
 # Extract to your deployment directory
-unzip build/dist/suramadu-27.4.0.zip -d /opt/suramadu
+unzip build/dist/suramadu-27.5.0.zip -d /opt/suramadu
 
 # Configure your Swing application
 vim /opt/suramadu/suramadu.config
