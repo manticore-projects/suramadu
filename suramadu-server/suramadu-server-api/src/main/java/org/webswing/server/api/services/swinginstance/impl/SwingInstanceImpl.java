@@ -1,8 +1,5 @@
 package org.webswing.server.api.services.swinginstance.impl;
 
-import com.google.common.collect.Lists;
-import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -39,6 +36,7 @@ import org.webswing.server.common.model.SecuredPathConfig;
 import org.webswing.server.common.service.security.AbstractWebswingUser;
 import org.webswing.server.common.service.stats.StatisticsLogger;
 import org.webswing.server.common.util.ProtoMapper;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.server.common.util.VariableSubstitutor;
 import org.webswing.server.model.exception.WsException;
 import tools.jackson.core.JacksonException;
@@ -48,11 +46,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serial;
 import java.io.Serializable;
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class SwingInstanceImpl implements Serializable, ConnectedSwingInstance {
@@ -293,7 +293,7 @@ public class SwingInstanceImpl implements Serializable, ConnectedSwingInstance {
   public void disconnectMirroredWebSession(String sessionId, boolean disconnect) {
     if (this.mirroredWebConnection != null) {
       if (sessionId == null
-          || StringUtils.equals(this.mirroredWebConnection.getMirrorSessionId(), sessionId)) {
+          || Objects.equals(this.mirroredWebConnection.getMirrorSessionId(), sessionId)) {
         sendSimpleEvent(SimpleEventType.stopMirroring);
         notifyMirrorViewDisconnected();
         if (disconnect) {
@@ -381,8 +381,8 @@ public class SwingInstanceImpl implements Serializable, ConnectedSwingInstance {
       ExitMsgOut e = msgOut.getExit();
       // The application now tells us WHY it is exiting. Applications built against an older
       // toolkit leave these unset, hence the defaults.
-      String exitReason = StringUtils.defaultIfBlank(e.getReason(), "unknown");
-      String exitDetail = StringUtils.defaultIfBlank(e.getReasonDetail(), "no detail reported");
+      String exitReason = StringUtil.defaultIfBlank(e.getReason(), "unknown");
+      String exitDetail = StringUtil.defaultIfBlank(e.getReasonDetail(), "no detail reported");
       log.info(
           "Instance [{}] is exiting on its own request: ({}) {} Process will be killed in {}ms.",
           getInstanceId(), exitReason, exitDetail, e.getWaitForExit());
@@ -571,11 +571,11 @@ public class SwingInstanceImpl implements Serializable, ConnectedSwingInstance {
       return;
     }
 
-    if (StringUtils.isNotEmpty(h.getSendTimestamp())) {
+    if (StringUtil.isNotEmpty(h.getSendTimestamp())) {
       long currentTime = System.currentTimeMillis();
       long sendTime = Long.parseLong(h.getSendTimestamp());
-      if (StringUtils.isNotEmpty(h.getRenderingTime())
-          && StringUtils.isNotEmpty(h.getStartTimestamp())) {
+      if (StringUtil.isNotEmpty(h.getRenderingTime())
+          && StringUtil.isNotEmpty(h.getStartTimestamp())) {
         long renderingTime = Long.parseLong(h.getRenderingTime());
         long startTime = Long.parseLong(h.getStartTimestamp());
         logStatValue(StatisticsLogger.LATENCY_SERVER_RENDERING, sendTime - startTime);
@@ -635,7 +635,7 @@ public class SwingInstanceImpl implements Serializable, ConnectedSwingInstance {
   private void sendSimpleEvent(SimpleEventType simpleEventType) {
     ServerToAppFrameMsgIn msgIn = new ServerToAppFrameMsgIn();
     SimpleEventMsgIn event = new SimpleEventMsgIn(simpleEventType);
-    msgIn.setEvents(Lists.newArrayList(event));
+    msgIn.setEvents(new ArrayList<>(List.of(event)));
 
     sendMessageToApp(msgIn);
   }
@@ -644,7 +644,7 @@ public class SwingInstanceImpl implements Serializable, ConnectedSwingInstance {
     if (!isStatisticsLoggingEnabled()) {
       return;
     }
-    if (StringUtils.isNotEmpty(name)) {
+    if (StringUtil.isNotEmpty(name)) {
       poolConnector.logStatValueForConnectedInstance(pathMapping, getInstanceId(), name, value);
     }
   }
@@ -680,7 +680,7 @@ public class SwingInstanceImpl implements Serializable, ConnectedSwingInstance {
     }
 
     try (InputStream is = dataStore.readData(WebswingDataStoreType.threadDump.name(), dumpId)) {
-      return IOUtils.toString(is);
+      return new String(is.readAllBytes(), Charset.defaultCharset());
     } catch (Exception e) {
       log.error("Failed to read thread dump [{}]!", dumpId, e);
     }
@@ -710,7 +710,7 @@ public class SwingInstanceImpl implements Serializable, ConnectedSwingInstance {
     if (config.isAutoLogout()) {
       sendMessageToBrowser(SimpleEventMsgOut.shutDownAutoLogoutNotification.buildMsgOut());
     } else {
-      if (StringUtils.isNotBlank(goodbyeUrl)) {
+      if (StringUtil.isNotBlank(goodbyeUrl)) {
         String url = goodbyeUrl;
         if (url.startsWith("/")) {
           url = urlContext + url;

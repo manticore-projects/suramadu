@@ -1,12 +1,5 @@
 package org.webswing.server.services.sessionpool.impl;
 
-import com.google.inject.AbstractModule;
-import com.google.inject.Guice;
-import com.google.inject.Inject;
-import com.google.inject.Injector;
-import com.google.inject.Key;
-import com.google.inject.TypeLiteral;
-import com.google.inject.multibindings.Multibinder;
 import org.webswing.Constants;
 import org.webswing.model.adminconsole.in.ManageSessionPoolMsgIn;
 import org.webswing.model.adminconsole.out.SessionPoolAppMsgOut;
@@ -16,16 +9,13 @@ import org.webswing.server.api.services.sessionpool.SessionPoolHolderService;
 import org.webswing.server.api.services.stat.StatisticsLoggerService;
 import org.webswing.server.api.services.swinginstance.SwingInstanceFactory;
 import org.webswing.server.api.services.swinginstance.holder.SwingInstanceHolderFactory;
-import org.webswing.server.common.model.SwingConfig;
-import org.webswing.server.common.service.config.ConfigurationService;
+import org.webswing.server.common.extension.ExtensionClassLoader;
 import org.webswing.server.common.service.swingprocess.ProcessStartupParams;
 import org.webswing.server.model.exception.WsException;
 import org.webswing.server.model.exception.WsInitException;
 import org.webswing.server.services.config.impl.LocalSessionPoolConfigurationServiceImpl;
-import org.webswing.sessionpool.api.base.SessionPoolService;
 import org.webswing.sessionpool.api.service.startup.SessionPoolStartupService;
 import org.webswing.sessionpool.api.service.startup.impl.SessionPoolStartupServiceImpl;
-import org.webswing.sessionpool.api.service.swingprocess.SwingProcessService;
 import org.webswing.sessionpool.api.service.swingprocess.impl.SwingProcessServiceImpl;
 
 import java.util.ArrayList;
@@ -37,7 +27,6 @@ public class LocalSessionPoolConnector extends ServerSessionPoolConnector {
   private LocalSessionPool localSessionPool;
   private SessionPoolStartupService startup;
 
-  @Inject
   public LocalSessionPoolConnector(SwingInstanceFactory swingInstanceFactory,
       SwingInstanceHolderFactory swingInstanceHolderService, StatisticsLoggerService loggerService,
       SessionPoolHolderService sessionPoolHolderService) throws WsInitException {
@@ -48,28 +37,12 @@ public class LocalSessionPoolConnector extends ServerSessionPoolConnector {
   }
 
   private void init() throws WsInitException {
-    Injector injector = Guice.createInjector(new AbstractModule() {
-      @Override
-      public void configure() {
-        Multibinder<SessionPoolService> serviceBinder =
-            Multibinder.newSetBinder(binder(), SessionPoolService.class);
+    SwingProcessServiceImpl processService = new SwingProcessServiceImpl();
+    LocalSessionPoolConfigurationServiceImpl configService =
+        new LocalSessionPoolConfigurationServiceImpl(new ExtensionClassLoader());
 
-        bind(SessionPoolStartupService.class).to(SessionPoolStartupServiceImpl.class);
-
-        serviceBinder.addBinding().to(SwingProcessServiceImpl.class);
-        serviceBinder.addBinding().to(LocalSessionPoolConfigurationServiceImpl.class);
-
-        bind(SwingProcessService.class).to(SwingProcessServiceImpl.class);
-        bind(new TypeLiteral<ConfigurationService<SwingConfig>>() {})
-            .to(LocalSessionPoolConfigurationServiceImpl.class);
-      }
-    });
-
-    SwingProcessService processService = injector.getInstance(SwingProcessService.class);
-    ConfigurationService<SwingConfig> configService =
-        injector.getInstance(new Key<ConfigurationService<SwingConfig>>() {});
-
-    this.startup = injector.getInstance(SessionPoolStartupService.class);
+    // started in this order
+    this.startup = new SessionPoolStartupServiceImpl(List.of(processService, configService));
     this.startup.start();
 
     System.setProperty(Constants.SESSION_POOL_ID, getId());

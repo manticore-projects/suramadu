@@ -1,11 +1,11 @@
 package org.webswing.services.impl;
 
-import org.apache.commons.io.FileUtils;
 import org.webswing.ext.services.DataStoreService;
 import org.webswing.server.common.datastore.DataStoreModuleWrapper;
 import org.webswing.server.common.datastore.WebswingDataStoreConfig;
 import org.webswing.server.common.datastore.WebswingDataStoreType;
 import org.webswing.server.common.util.ConfigUtil;
+import org.webswing.server.common.util.FileUtil;
 import org.webswing.server.common.util.ServerUtil;
 import org.webswing.server.common.util.WebswingObjectMapper;
 import org.webswing.toolkit.util.Util;
@@ -63,7 +63,7 @@ public class DataStoreServiceImpl implements DataStoreService {
 
   @Override
   public void writeStreamToFile(InputStream is, File file) throws IOException {
-    FileUtils.copyInputStreamToFile(is, file);
+    FileUtil.copyToFile(is, file);
   }
 
   @Override

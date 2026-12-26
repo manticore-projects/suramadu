@@ -1,6 +1,5 @@
 package org.webswing.server.common.service.config;
 
-import org.apache.commons.lang3.ObjectUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -19,6 +18,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -217,7 +217,7 @@ public abstract class AbstractConfigurationProvider<T> implements ConfigurationP
   @SuppressWarnings("unchecked")
   private void notifyChanges(Map<String, Object> oldConfig, Map<String, Object> newConfig) {
     for (String path : newConfig.keySet()) {
-      if (ObjectUtils.notEqual(oldConfig.get(path), newConfig.get(path))) {
+      if (!Objects.equals(oldConfig.get(path), newConfig.get(path))) {
         if (newConfig.get(path) instanceof Map) {
           try {
             // update

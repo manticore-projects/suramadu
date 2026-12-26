@@ -1,6 +1,5 @@
 package org.webswing;
 
-import org.apache.commons.cli.*;
 import org.webswing.util.AppLogger;
 import org.webswing.util.GitRepositoryState;
 
@@ -8,6 +7,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Map;
 import java.util.Properties;
 
 public class ConfigurationImpl extends Configuration {
@@ -36,104 +36,105 @@ public class ConfigurationImpl extends Configuration {
 
     public static Configuration parse(String[] args) {
         ConfigurationImpl cimpl = (ConfigurationImpl) Configuration.getInstance();
-        // create the command line parser
-        CommandLineParser parser = new PosixParser();
-
-        // create the Options
-        Options options = new Options();
-        options.addOption("h", "host", true,
-                          "Local interface address where the web server will listen. (localhost)");
-        options.addOption("p", "port", true,
-                          "Http port where the web server will listen. If 0 http is disabled. (8080)");
-        options.addOption("ctx", "contextpath", true, "Context path where Webswing is deployed.(/)");
-        options.addOption("id", "id", true, "Server id.(Random uuid if not specified)");
-
-        options.addOption("s", "sslport", true,
-                          "Https port where the web server will listen. If 0 https is disabled. (0)");
-        options.addOption("ts", "truststore", true, "Truststore file location for ssl configuration ");
-        options.addOption("tp", "truststorepwd", true, "Truststore password");
-        options.addOption("ks", "keystore", true, "Keystore file location for ssl configuration");
-        options.addOption("kp", "keystorepwd", true, "Keystore password");
-
-        options.addOption("t", "temp", true,
-                          "The folder where temp folder will be created for the server. (./tmp)");
-        options.addOption("tc", "tempclean", true, "Delete the content of temp folder. (true)");
-        options.addOption("d", true, "Create new temp folder for every instance (false)");
-
-        options.addOption("j", "jetty", true, "Jetty startup configuration file. (./jetty.properties)");
-        options.addOption("c", "config", true,
-                          "Configuration file name. (<suramadu-server.war path>/webswing.config)");
-        options.addOption("pf", "propertiesfile", true,
-                          "Properties file name. (<suramadu-server.war path>/webswing.properties)");
+        CommandLineOptions options = new CommandLineOptions();
+        options.add("h", "host",
+                    "Local interface address where the web server will listen. (localhost)");
+        options.add("p", "port",
+                    "Http port where the web server will listen. If 0 http is disabled. (8080)");
+        options.add("ctx", "contextpath",
+                    "Context path where Webswing is deployed.(/)");
+        options.add("id", "id",
+                    "Server id.(Random uuid if not specified)");
+        options.add("s", "sslport",
+                    "Https port where the web server will listen. If 0 https is disabled. (0)");
+        options.add("ts", "truststore",
+                    "Truststore file location for ssl configuration ");
+        options.add("tp", "truststorepwd",
+                    "Truststore password");
+        options.add("ks", "keystore",
+                    "Keystore file location for ssl configuration");
+        options.add("kp", "keystorepwd",
+                    "Keystore password");
+        options.add("t", "temp",
+                    "The folder where temp folder will be created for the server. (./tmp)");
+        options.add("tc", "tempclean",
+                    "Delete the content of temp folder. (true)");
+        options.add("d", null,
+                    "Create new temp folder for every instance (false)");
+        options.add("j", "jetty",
+                    "Jetty startup configuration file. (./jetty.properties)");
+        options.add("c", "config",
+                    "Configuration file name. (<suramadu-server.war path>/webswing.config)");
+        options.add("pf", "propertiesfile",
+                    "Properties file name. (<suramadu-server.war path>/webswing.properties)");
 
         try {
             // parse the command line arguments
-            CommandLine line = parser.parse(options, args);
+            Map<String, String> line = options.parse(args);
             // read jetty.properties config file
-            if (line.getOptionValue('j') != null) {
-                cimpl.readPropertyFile(line.getOptionValue('j'));
+            if (line.get("j") != null) {
+                cimpl.readPropertyFile(line.get("j"));
             }
 
             // override configuration
-            if (line.getOptionValue('h') != null) {
-                cimpl.setHost(line.getOptionValue('h'));
+            if (line.get("h") != null) {
+                cimpl.setHost(line.get("h"));
             }
 
-            if (line.getOptionValue('p') != null) {
-                String value = line.getOptionValue('p');
+            if (line.get("p") != null) {
+                String value = line.get("p");
                 cimpl.setHttp("0".equals(value) ? false : true);
                 cimpl.setHttpPort(value);
             }
 
-            if (line.getOptionValue("ctx") != null) {
-                String value = line.getOptionValue("ctx");
+            if (line.get("ctx") != null) {
+                String value = line.get("ctx");
                 cimpl.setContextPath(value);
             }
 
-            if (line.getOptionValue("id") != null) {
-                String value = line.getOptionValue("id");
+            if (line.get("id") != null) {
+                String value = line.get("id");
                 cimpl.setServerId(value);
             }
 
-            if (line.getOptionValue('s') != null) {
-                String value = line.getOptionValue('s');
+            if (line.get("s") != null) {
+                String value = line.get("s");
                 cimpl.setHttps("0".equals(value) ? false : true);
                 cimpl.setHttpsPort(value);
             }
 
-            if (line.getOptionValue("ts") != null) {
-                String value = line.getOptionValue("ts");
+            if (line.get("ts") != null) {
+                String value = line.get("ts");
                 cimpl.setTruststore(value);
             }
 
-            if (line.getOptionValue("tp") != null) {
-                String value = line.getOptionValue("tp");
+            if (line.get("tp") != null) {
+                String value = line.get("tp");
                 cimpl.setTruststorePassword(value);
             }
 
-            if (line.getOptionValue("ks") != null) {
-                String value = line.getOptionValue("ks");
+            if (line.get("ks") != null) {
+                String value = line.get("ks");
                 cimpl.setKeystore(value);
             }
 
-            if (line.getOptionValue("kp") != null) {
-                String value = line.getOptionValue("kp");
+            if (line.get("kp") != null) {
+                String value = line.get("kp");
                 cimpl.setKeystorePassword(value);
             }
 
-            if (line.getOptionValue('c') != null) {
-                cimpl.setConfigFile(line.getOptionValue('c'));
+            if (line.get("c") != null) {
+                cimpl.setConfigFile(line.get("c"));
             }
 
-            if (line.getOptionValue("pf") != null) {
-                cimpl.setPropertiesFile(line.getOptionValue("pf"));
+            if (line.get("pf") != null) {
+                cimpl.setPropertiesFile(line.get("pf"));
             }
 
             // NOTE: -d, -t and -tc are parsed in main.Main
-        } catch (ParseException exp) {
+        } catch (IllegalArgumentException exp) {
             AppLogger.debug(exp.getMessage());
-            HelpFormatter formatter = new HelpFormatter();
-            formatter.printHelp(PREFIX, options);
+            System.out.println(options.usage(PREFIX));
         } catch (IOException e) {
             AppLogger.error("Server configuration failed.", e);
         }

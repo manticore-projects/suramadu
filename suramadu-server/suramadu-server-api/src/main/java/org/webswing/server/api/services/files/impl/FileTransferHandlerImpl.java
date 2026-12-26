@@ -1,6 +1,5 @@
 package org.webswing.server.api.services.files.impl;
 
-import com.google.common.primitives.Longs;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -152,7 +151,7 @@ public class FileTransferHandlerImpl extends AbstractUrlHandler implements FileT
         response.reset();
         response.setBufferSize(DEFAULT_BUFFER_SIZE);
         response.setContentType("application/octet-stream");
-        Long longSize = Longs.tryParse(fileSize);
+        Long longSize = parseSize(fileSize);
         if (longSize != null && longSize > 0) {
           // Emit the parsed numeric length, never the raw user-controlled string. (CWE-113)
           response.setContentLengthLong(longSize);
@@ -270,6 +269,15 @@ public class FileTransferHandlerImpl extends AbstractUrlHandler implements FileT
   private String decodeHashedFileData(String data) {
     return new String(Base64.getUrlDecoder().decode(data.getBytes(StandardCharsets.UTF_8)),
         StandardCharsets.UTF_8);
+  }
+
+  /** Returns null if the value is not a number. */
+  private static Long parseSize(String value) {
+    try {
+      return value == null ? null : Long.valueOf(value);
+    } catch (NumberFormatException e) {
+      return null;
+    }
   }
 
   /**

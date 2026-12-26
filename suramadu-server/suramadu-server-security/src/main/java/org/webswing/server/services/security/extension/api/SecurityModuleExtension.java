@@ -1,8 +1,8 @@
 package org.webswing.server.services.security.extension.api;
 
-import org.apache.commons.lang3.StringUtils;
 import org.webswing.server.common.service.security.AbstractWebswingUser;
 import org.webswing.server.common.service.security.AuthenticatedWebswingUser;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.server.services.security.api.LoginResponseClosedException;
 import org.webswing.server.services.security.api.WebswingAuthenticationException;
 import org.webswing.server.services.security.api.WebswingSecurityModule;
@@ -123,14 +123,14 @@ public abstract class SecurityModuleExtension<T extends SecurityModuleExtensionC
 
   public void logSuccess(HttpServletRequest r, String user) {
     String path = getConfig().getContext().getSecuredPath();
-    path = StringUtils.isEmpty(path) ? "/" : path;
+    path = StringUtil.isEmpty(path) ? "/" : path;
     String module = this.getClass().getName();
     AbstractSecurityModule.auditLog("SUCCESS", r, path, module, user, "");
   }
 
   public void logFailure(HttpServletRequest r, String user, String reason) {
     String path = getConfig().getContext().getSecuredPath();
-    path = StringUtils.isEmpty(path) ? "/" : path;
+    path = StringUtil.isEmpty(path) ? "/" : path;
     String module = this.getClass().getName();
     AbstractSecurityModule.auditLog("FAILED", r, path, module, user, reason);
   }

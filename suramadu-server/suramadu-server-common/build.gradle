@@ -11,12 +11,6 @@ dependencies {
     implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
     implementation "tools.jackson.core:jackson-databind:${jacksonVersion}"
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"
-    implementation "org.apache.commons:commons-lang3:${commonsLang3Version}"
-    implementation "org.apache.commons:commons-collections4:${commonsCollections4Version}"
-    implementation "commons-io:commons-io:${commonsIoVersion}"
-    implementation "com.google.guava:guava:${guavaVersion}"
-    implementation "com.google.inject:guice:${guiceVersion}"
-    implementation 'com.github.weisj:jsvg:+'
     implementation 'com.manticore-projects.tools:zpng-java:+'
 }
 

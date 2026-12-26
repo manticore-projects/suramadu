@@ -1,7 +1,5 @@
 package org.webswing.server.api.services.config.impl;
 
-import com.google.inject.Inject;
-import com.google.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -15,7 +13,6 @@ import org.webswing.server.model.exception.WsInitException;
 
 import java.lang.reflect.Constructor;
 
-@Singleton
 public class DefaultConfigurationServiceImpl extends AbstractConfigurationService<SecuredPathConfig>
     implements WebswingService {
   private static final Logger log = LoggerFactory.getLogger(DefaultConfigurationServiceImpl.class);
@@ -23,7 +20,6 @@ public class DefaultConfigurationServiceImpl extends AbstractConfigurationServic
   private final ExtensionClassLoader extensionLoader;
   private ConfigurationProvider<SecuredPathConfig> provider;
 
-  @Inject
   public DefaultConfigurationServiceImpl(ExtensionClassLoader extensionLoader) {
     this.extensionLoader = extensionLoader;
   }

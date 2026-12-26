@@ -1,8 +1,8 @@
 package org.webswing.server.common.service.stats;
 
-import org.apache.commons.lang3.tuple.Pair;
 import org.webswing.server.common.service.stats.logger.Aggregation;
 import org.webswing.server.common.service.stats.logger.InstanceStats;
+import org.webswing.server.common.util.Pair;
 
 import java.math.BigDecimal;
 import java.util.Collection;

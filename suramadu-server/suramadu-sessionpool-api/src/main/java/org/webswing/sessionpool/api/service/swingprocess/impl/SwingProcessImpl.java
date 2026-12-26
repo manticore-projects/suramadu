@@ -1,6 +1,5 @@
 package org.webswing.sessionpool.api.service.swingprocess.impl;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.Appender;
@@ -25,6 +24,7 @@ import org.apache.logging.log4j.core.layout.PatternLayout;
 import org.webswing.Constants;
 import org.webswing.server.common.model.SwingConfig;
 import org.webswing.server.common.util.ServerUtil;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.sessionpool.api.service.swingprocess.*;
 import org.webswing.sessionpool.api.service.swingprocess.impl.SwingProcessServiceImpl.SessionLogAppenderParams;
 
@@ -685,16 +685,16 @@ public class SwingProcessImpl implements SwingProcess {
   private Appender createSessionLogAppender(SessionLogAppenderParams params, String pid) {
     String logDir = params.sessionLogDir;
 
-    if (StringUtils.isNotBlank(logDir)) {
+    if (StringUtil.isNotBlank(logDir)) {
       logDir = new File("").toURI().relativize(new File(logDir).toURI()).getPath();
     }
 
     String appUrlNormalized = ServerUtil.normalizeForFileName(params.pathMapping);
     String instanceIdNormalized = ServerUtil.normalizeForFileName(params.instanceId);
     String logFileName = logDir + "/suramadu-" + instanceIdNormalized + "-" + appUrlNormalized
-        + (StringUtils.isNotBlank(pid) ? ("-" + pid) : "") + ".session.log";
+        + (StringUtil.isNotBlank(pid) ? ("-" + pid) : "") + ".session.log";
     String globPattern = "suramadu-*-" + appUrlNormalized
-        + (StringUtils.isNotBlank(pid) ? "-*-" : "") + ".session.log*";
+        + (StringUtil.isNotBlank(pid) ? "-*-" : "") + ".session.log*";
 
     BuiltConfiguration logConfig = ConfigurationBuilderFactory.newConfigurationBuilder().build();
 

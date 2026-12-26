@@ -1,10 +1,6 @@
 package org.webswing.sessionpool.api.service.swingprocess.impl;
 
-import com.google.common.base.Joiner;
-import com.google.inject.Singleton;
 import main.Main;
-import org.apache.commons.io.FileUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -12,7 +8,9 @@ import org.webswing.server.common.model.DesktopLauncherConfig;
 import org.webswing.server.common.model.SwingConfig.DockMode;
 import org.webswing.server.common.service.swingprocess.ProcessStartupParams;
 import org.webswing.server.common.util.CommonUtil;
+import org.webswing.server.common.util.FileUtil;
 import org.webswing.server.common.util.FontUtils;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.server.model.exception.WsInitException;
 import org.webswing.sessionpool.api.service.swingprocess.SwingProcess;
 import org.webswing.sessionpool.api.service.swingprocess.SwingProcessConfig;
@@ -34,7 +32,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-@Singleton
 public class SwingProcessServiceImpl implements SwingProcessService {
 
   private static final Logger log = LoggerFactory.getLogger(SwingProcessServiceImpl.class);
@@ -432,7 +429,7 @@ public class SwingProcessServiceImpl implements SwingProcessService {
       processConfig.addProperty(Constants.SWING_START_SYS_PROP_ALLOW_JSLINK,
           startupParams.getAppConfig().isAllowJsLink());
       processConfig.addProperty(Constants.SWING_START_SYS_PROP_JSLINK_WHITELIST,
-          Joiner.on(',').join(startupParams.getAppConfig().getJsLinkWhitelist()));
+          String.join(",", startupParams.getAppConfig().getJsLinkWhitelist()));
       processConfig.addProperty(Constants.SWING_START_SYS_PROP_INITIAL_URL,
           startupParams.getHandshakeUrl());
       processConfig.addProperty(Constants.SWING_START_SYS_PROP_DOCK_MODE,
@@ -573,7 +570,7 @@ public class SwingProcessServiceImpl implements SwingProcessService {
               "Can not clear upload folder if multiple roots are defined. Turn off the option in Webswing config. ["
                   + transferDir + "]");
         } else if (transferDir != null) {
-          FileUtils.deleteDirectory(new File(transferDir));
+          FileUtil.deleteDirectory(new File(transferDir));
           log.info("Transfer dir for session [{}] cleared. [{}]", process.getConfig().getName(),
               transferDir);
         }
@@ -678,7 +675,7 @@ public class SwingProcessServiceImpl implements SwingProcessService {
 
   private String getAbsolutePath(String path, boolean create, Function<String, File> fileResolver)
       throws IOException {
-    if (StringUtils.isBlank(path)) {
+    if (StringUtil.isBlank(path)) {
       path = ".";
     }
     File f = fileResolver.apply(path);

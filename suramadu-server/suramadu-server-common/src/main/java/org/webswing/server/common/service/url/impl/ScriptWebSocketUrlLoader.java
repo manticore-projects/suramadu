@@ -1,13 +1,11 @@
 package org.webswing.server.common.service.url.impl;
 
-import com.google.common.base.Joiner;
-import com.google.common.base.Splitter;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
 import org.webswing.server.common.service.url.WebSocketUrlLoader;
 import org.webswing.server.common.util.CommonUtil;
+import org.webswing.server.common.util.StringUtil;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -39,7 +37,7 @@ public class ScriptWebSocketUrlLoader implements WebSocketUrlLoader {
     synchronized (webSocketUrls) {
       webSocketUrls.clear();
       String urls = System.getProperty(Constants.SERVER_WEBSOCKET_URL, "");
-      Splitter.on(',').trimResults().omitEmptyStrings().split(urls).forEach(url -> {
+      StringUtil.splitList(urls).forEach(url -> {
         if (url.endsWith("/")) {
           url = url.substring(0, url.length() - 1);
         }
@@ -99,11 +97,8 @@ public class ScriptWebSocketUrlLoader implements WebSocketUrlLoader {
       String output = sb.toString();
       log.debug("Websocket URL loader script output [{}]", sanitizeForLog(output));
 
-      if (StringUtils.isNotBlank(output)) {
-        List<String> parsed = Splitter.on(',').omitEmptyStrings().trimResults().splitToList(output);
-        if (!parsed.isEmpty()) {
-          urls = Joiner.on(',').join(parsed);
-        }
+      if (StringUtil.isNotBlank(output)) {
+        urls = String.join(",", StringUtil.splitList(output));
       }
     } catch (Exception e) {
       log.error("Error while executing websocket url loader script!", e);

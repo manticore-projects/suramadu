@@ -1,7 +1,5 @@
 package org.webswing.server.services.config.impl;
 
-import com.google.inject.Inject;
-import com.google.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -15,7 +13,6 @@ import org.webswing.sessionpool.api.base.SessionPoolService;
 
 import java.lang.reflect.Constructor;
 
-@Singleton
 public class LocalSessionPoolConfigurationServiceImpl
     extends AbstractConfigurationService<SwingConfig> implements SessionPoolService {
   private static final Logger log =
@@ -24,7 +21,6 @@ public class LocalSessionPoolConfigurationServiceImpl
   private final ExtensionClassLoader extensionLoader;
   private ConfigurationProvider<SwingConfig> provider;
 
-  @Inject
   public LocalSessionPoolConfigurationServiceImpl(ExtensionClassLoader extensionLoader) {
     this.extensionLoader = extensionLoader;
   }

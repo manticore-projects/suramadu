@@ -1,6 +1,5 @@
 package org.webswing.server.api.base;
 
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -19,6 +18,7 @@ import org.webswing.server.common.service.config.ConfigurationService;
 import org.webswing.server.common.util.CommonUtil;
 import org.webswing.server.common.util.JwtUtil;
 import org.webswing.server.common.util.ServerUtil;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.server.common.util.VariableSubstitutor;
 import org.webswing.server.model.exception.WsException;
 import org.webswing.server.model.exception.WsInitException;
@@ -92,7 +92,7 @@ public abstract class PrimaryUrlHandler extends AbstractUrlHandler
 
   public synchronized void initConfiguration() {
     status.setStatus(StatusEnum.STARTING);
-    String path = StringUtils.isEmpty(getPathMapping()) ? "/" : getPathMapping();
+    String path = StringUtil.isEmpty(getPathMapping()) ? "/" : getPathMapping();
     config = configService.getConfiguration(path);
     WebswingSecurityConfig securityConfig = getSecurityConfig();
 
@@ -133,7 +133,7 @@ public abstract class PrimaryUrlHandler extends AbstractUrlHandler
   @Override
   public SecuredPathConfig getConfig() {
     if (config == null || !enabled) {
-      String path = StringUtils.isEmpty(getPathMapping()) ? "/" : getPathMapping();
+      String path = StringUtil.isEmpty(getPathMapping()) ? "/" : getPathMapping();
       config = configService.getConfiguration(path);
     }
     return config;
@@ -249,7 +249,7 @@ public abstract class PrimaryUrlHandler extends AbstractUrlHandler
     }
 
     String url = VariableSubstitutor.basic().replace(getConfig().getAdminConsoleUrl());
-    if (StringUtils.isNotBlank(url) && url.toLowerCase().startsWith("http")
+    if (StringUtil.isNotBlank(url) && url.toLowerCase().startsWith("http")
         && ServerUtil.domainFromUrl(url).equals(header)) {
       return true;
     }
@@ -292,7 +292,7 @@ public abstract class PrimaryUrlHandler extends AbstractUrlHandler
   public URL getWebResource(String resource) {
     if (toPath(resource).startsWith(JAVASCRIPT_NLS_PREFIX)) {
       String langs = getConfig().getLangFolder();
-      File langsFolder = StringUtils.isEmpty(langs) ? null : resolveFile(langs);
+      File langsFolder = StringUtil.isEmpty(langs) ? null : resolveFile(langs);
       URL result = ServerUtil
           .getFileResource(toPath(resource).substring(JAVASCRIPT_NLS_PREFIX.length()), langsFolder);
       if (result != null) {
@@ -301,7 +301,7 @@ public abstract class PrimaryUrlHandler extends AbstractUrlHandler
     }
 
     String webFolderPath = getConfig().getWebFolder();
-    File webFolder = StringUtils.isEmpty(webFolderPath) ? null : resolveFile(webFolderPath);
+    File webFolder = StringUtil.isEmpty(webFolderPath) ? null : resolveFile(webFolderPath);
     return ServerUtil.getWebResource(toPath(resource), getServletContext(), webFolder);
   }
 
@@ -331,7 +331,7 @@ public abstract class PrimaryUrlHandler extends AbstractUrlHandler
   public void refreshToken(HttpServletRequest req, HttpServletResponse res) {
     String refreshToken =
         ServerUtil.parseTokenFromCookie(req, Constants.WEBSWING_SESSION_REFRESH_TOKEN);
-    if (StringUtils.isBlank(refreshToken)) {
+    if (StringUtil.isBlank(refreshToken)) {
       res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
       return;
     }
@@ -344,7 +344,7 @@ public abstract class PrimaryUrlHandler extends AbstractUrlHandler
 
     String webswingClaim = (String) claims.get(Constants.JWT_CLAIM_WEBSWING);
 
-    if (StringUtils.isBlank(webswingClaim)) {
+    if (StringUtil.isBlank(webswingClaim)) {
       res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
       return;
     }

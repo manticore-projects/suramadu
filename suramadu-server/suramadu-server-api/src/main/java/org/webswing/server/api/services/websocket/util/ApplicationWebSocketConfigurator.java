@@ -1,8 +1,5 @@
 package org.webswing.server.api.services.websocket.util;
 
-import com.google.inject.Inject;
-import com.google.inject.Injector;
-
 import javax.websocket.HandshakeResponse;
 import javax.websocket.server.HandshakeRequest;
 import javax.websocket.server.ServerEndpointConfig;
@@ -15,12 +12,9 @@ public class ApplicationWebSocketConfigurator extends ServerEndpointConfig.Confi
   public static final String ATTR_SESSION_POOL_ID = "sessionPoolId";
   public static final String ATTR_RECONNECT = "reconnect";
 
-  @Inject
-  private static Injector injector;
-
   @Override
   public <T> T getEndpointInstance(Class<T> endpointClass) throws InstantiationException {
-    return injector.getInstance(endpointClass);
+    return WebSocketEndpointFactory.create(endpointClass);
   }
 
   @Override

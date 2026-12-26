@@ -6,8 +6,6 @@ dependencies {
     testImplementation project(':suramadu-app-services')
     testImplementation project(':suramadu-app-toolkit')
     testImplementation "tools.jackson.core:jackson-databind:${jacksonVersion}"
-    testImplementation "commons-io:commons-io:${commonsIoVersion}"
-    testImplementation "commons-codec:commons-codec:${commonsCodecVersion}"
     testImplementation "com.google.protobuf:protobuf-java:${protobufVersion}"
 }
 

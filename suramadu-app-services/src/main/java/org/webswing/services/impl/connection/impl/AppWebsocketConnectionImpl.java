@@ -34,9 +34,9 @@ public class AppWebsocketConnectionImpl implements ServerConnection {
 
   /**
    * Hard upper bound on how long a single outbound frame may block the calling thread. Sends happen
-   * on the EDT and on the paint dispatcher, so an unbounded wait for a server that went away without
-   * closing the TCP connection would freeze the whole application, and leave it behind as an orphan
-   * that the server can never reap.
+   * on the EDT and on the paint dispatcher, so an unbounded wait for a server that went away
+   * without closing the TCP connection would freeze the whole application, and leave it behind as
+   * an orphan that the server can never reap.
    */
   private static final long SEND_TIMEOUT_MS = Long.getLong("webswing.websocket.sendTimeoutMs",
       messageTimeout > 0 ? messageTimeout : 30000L);

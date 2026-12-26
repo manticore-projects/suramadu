@@ -1,6 +1,5 @@
 package org.webswing.server.common.service.security.impl;
 
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -10,6 +9,7 @@ import org.webswing.server.common.service.security.WebswingLoginSessionTokenClai
 import org.webswing.server.common.service.security.WebswingTokenClaim;
 import org.webswing.server.common.util.JwtUtil;
 import org.webswing.server.common.util.ServerUtil;
+import org.webswing.server.common.util.StringUtil;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletRequestWrapper;
@@ -93,7 +93,7 @@ public class WebswingSecuritySubject {
 
       String webswingClaim = (String) claims.get(Constants.JWT_CLAIM_WEBSWING);
 
-      if (StringUtils.isBlank(webswingClaim)) {
+      if (StringUtil.isBlank(webswingClaim)) {
         log.error("Empty webswing claim in token [{}]!", token);
         return null;
       }
@@ -125,7 +125,7 @@ public class WebswingSecuritySubject {
     try {
       String loginSessionToken =
           ServerUtil.parseTokenFromCookie(req, Constants.WEBSWING_SESSION_LOGIN_SESSION_TOKEN);
-      if (StringUtils.isBlank(loginSessionToken)) {
+      if (StringUtil.isBlank(loginSessionToken)) {
         return;
       }
 
@@ -136,7 +136,7 @@ public class WebswingSecuritySubject {
 
       String loginSessionClaim = (String) claims.get(Constants.JWT_CLAIM_WEBSWING_LOGIN_SESSION);
 
-      if (StringUtils.isBlank(loginSessionClaim)) {
+      if (StringUtil.isBlank(loginSessionClaim)) {
         return;
       }
 

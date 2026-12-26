@@ -1,6 +1,5 @@
 package org.webswing.server.api.services.websocket.impl;
 
-import com.google.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.server.api.base.WebswingService;
@@ -12,7 +11,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-@Singleton
 public class DefaultWebSocketServiceImpl implements WebswingService, WebSocketService {
   private static final Logger log = LoggerFactory.getLogger(DefaultWebSocketServiceImpl.class);
 

@@ -1,7 +1,5 @@
 package org.webswing.server.common.util;
 
-import org.apache.commons.lang3.ClassUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.server.common.model.Config;
@@ -59,7 +57,7 @@ public class ConfigUtil {
                 }
                 Object value = config.get(pd.getName());
                 if (value != null) {
-                  if (ClassUtils.isAssignable(value.getClass(), method.getReturnType(), true)) {
+                  if (ReflectionUtil.isAssignable(value.getClass(), method.getReturnType())) {
                     if (value instanceof Map valueMap) {
                       Class generic = getGenericClass(method.getGenericReturnType(), 1);
                       if (generic != null && generic.isInterface()) {
@@ -87,8 +85,8 @@ public class ConfigUtil {
                       return convertNumberToTargetClass(number, method.getReturnType());
                     }
                     return value;
-                  } else if (ClassUtils.isAssignable(value.getClass(), Number.class, true)
-                      && ClassUtils.isAssignable(method.getReturnType(), Number.class, true)) {
+                  } else if (ReflectionUtil.isAssignable(value.getClass(), Number.class)
+                      && ReflectionUtil.isAssignable(method.getReturnType(), Number.class)) {
                     return convertNumberToTargetClass((Number) value, method.getReturnType());
                   } else if (value instanceof Map map && method.getReturnType().isInterface()
                       && !Collection.class.isAssignableFrom(method.getReturnType())) {
@@ -109,15 +107,15 @@ public class ConfigUtil {
                   Class<?> returnType = method.getReturnType();
                   Object generated = getDefaultGeneratedValue(method, clazz, proxy);
                   if (generated != null
-                      && ClassUtils.isAssignable(generated.getClass(), returnType)) {
+                      && ReflectionUtil.isAssignable(generated.getClass(), returnType)) {
                     return generated;
                   }
-                  if (ClassUtils.isAssignable(returnType, String.class)) {
+                  if (ReflectionUtil.isAssignable(returnType, String.class)) {
                     String defaultStringValue = getDefaultStringValue(method);
                     config.put(pd.getName(), defaultStringValue);
                     return defaultStringValue;
                   }
-                  if (ClassUtils.isAssignable(returnType, Enum.class)) {
+                  if (ReflectionUtil.isAssignable(returnType, Enum.class)) {
                     String enumName = getDefaultStringValue(method);
                     if (enumName != null) {
                       config.put(pd.getName(), enumName);
@@ -126,25 +124,25 @@ public class ConfigUtil {
                       return null;
                     }
                   }
-                  if (ClassUtils.isAssignable(returnType, Number.class)) {
+                  if (ReflectionUtil.isAssignable(returnType, Number.class)) {
                     Double number = getDefaultNumberValue(method);
                     Number converted = convertNumberToTargetClass(number, returnType);
                     config.put(pd.getName(), converted);
                     return converted;
                   }
-                  if (ClassUtils.isAssignable(returnType, Boolean.class)) {
+                  if (ReflectionUtil.isAssignable(returnType, Boolean.class)) {
                     Boolean bool = getDefaultBooleanValue(method);
                     config.put(pd.getName(), bool);
                     return bool;
                   }
-                  if (ClassUtils.isAssignable(returnType, Config.class)) {
+                  if (ReflectionUtil.isAssignable(returnType, Config.class)) {
                     ConfigFieldDefaultValueObject defaultObject = isDefaultObjectValue(method);
                     if (defaultObject != null) {
                       config.put(pd.getName(), new HashMap<String, Object>());
                       return instantiateConfig(null, returnType, context);
                     }
                   }
-                  if (ClassUtils.isAssignable(returnType, Object.class)) {
+                  if (ReflectionUtil.isAssignable(returnType, Object.class)) {
                     ConfigFieldDefaultValueObject defaultObject = isDefaultObjectValue(method);
                     if (defaultObject != null) {
                       Object newInstance;
@@ -267,9 +265,9 @@ public class ConfigUtil {
     boolean changed = false;
     for (String key : json.keySet()) {
       String path = CommonUtil.toPath(key).toLowerCase();
-      path = StringUtils.isEmpty(path) ? "/" : path;
+      path = StringUtil.isEmpty(path) ? "/" : path;
       result.put(path, json.get(key));
-      if (!StringUtils.equals(path, key)) {
+      if (!Objects.equals(path, key)) {
         changed = true;
       }
     }

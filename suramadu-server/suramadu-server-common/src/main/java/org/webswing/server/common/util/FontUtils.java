@@ -1,7 +1,5 @@
 package org.webswing.server.common.util;
 
-import org.apache.commons.io.FileUtils;
-import org.apache.commons.lang3.StringEscapeUtils;
 import org.webswing.Constants;
 import org.webswing.server.common.model.SwingConfig;
 
@@ -9,6 +7,8 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
 import java.util.*;
 
 public class FontUtils {
@@ -45,7 +45,7 @@ public class FontUtils {
         String fontName = fontNames.get(fontFile);
         String fontName_ = fontName.replace(' ', '_');
         fontConfig.append("filename.").append(fontName_).append("=")
-            .append(StringEscapeUtils.escapeJava(fontFile.getCanonicalPath())).append("\n");
+            .append(StringUtil.escapeJava(fontFile.getCanonicalPath())).append("\n");
         metadata.append("#@@").append(fontName).append("=").append(fontFile.getAbsolutePath())
             .append("\n");
       }
@@ -54,7 +54,7 @@ public class FontUtils {
       String tempDir = System.getProperty(Constants.TEMP_DIR_PATH);
       File configfile = new File(URI.create(
           tempDir + URLEncoder.encode(subs.replace("fontconfig-${clientId}.properties"), "UTF-8")));
-      FileUtils.writeStringToFile(configfile, fontConfig.toString());
+      Files.writeString(FileUtil.createParent(configfile), fontConfig, Charset.defaultCharset());
 
       return configfile.getAbsolutePath();
     } else {

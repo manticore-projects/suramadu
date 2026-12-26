@@ -1,13 +1,6 @@
 package org.webswing.server.common.util;
 
-import com.github.weisj.jsvg.SVGDocument;
-import com.github.weisj.jsvg.parser.LoaderContext;
-import com.github.weisj.jsvg.parser.SVGLoader;
-import com.github.weisj.jsvg.view.FloatSize;
-import com.github.weisj.jsvg.view.ViewBox;
 import main.Main;
-import org.apache.commons.lang3.ClassUtils.Interfaces;
-import org.apache.commons.lang3.reflect.MethodUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.ConfigFileResolver;
@@ -161,65 +154,6 @@ public class CommonUtil {
     return i < data.length && data[i] == '<';
   }
 
-  /** Supersample factor: render SVG at Nx resolution, then downscale. */
-  private static final int SUPERSAMPLE = 3;
-
-  /**
-   * Render an SVG file to a BufferedImage at the given dimensions. Uses 3× supersampling for sharp
-   * edges at small icon sizes. If width/height are 0, the SVG's intrinsic size is used.
-   */
-  public static BufferedImage renderSvg(File svgFile, int width, int height) throws IOException {
-    SVGLoader loader = new SVGLoader();
-    SVGDocument document;
-    try (InputStream in = new FileInputStream(svgFile)) {
-      document = loader.load(in, svgFile.toURI(), LoaderContext.createDefault());
-    }
-    if (document == null) {
-      throw new IOException("Failed to parse SVG: " + svgFile);
-    }
-    return renderSvgDocument(document, width, height);
-  }
-
-  /**
-   * Render an SVG from a classpath resource to a BufferedImage. Uses 3× supersampling for sharp
-   * edges at small icon sizes.
-   */
-  public static BufferedImage renderSvg(InputStream svgStream, int width, int height)
-      throws IOException {
-    SVGLoader loader = new SVGLoader();
-    SVGDocument document = loader.load(svgStream, null, LoaderContext.createDefault());
-    if (document == null) {
-      throw new IOException("Failed to parse SVG from stream");
-    }
-    return renderSvgDocument(document, width, height);
-  }
-
-  private static BufferedImage renderSvgDocument(SVGDocument document, int width, int height) {
-    FloatSize size = document.size();
-    if (width <= 0 || height <= 0) {
-      width = Math.max(1, Math.round(size.width));
-      height = Math.max(1, Math.round(size.height));
-    }
-
-    // Render at Nx resolution for supersampling
-    int ssWidth = width * SUPERSAMPLE;
-    int ssHeight = height * SUPERSAMPLE;
-
-    BufferedImage hires = new BufferedImage(ssWidth, ssHeight, BufferedImage.TYPE_INT_ARGB);
-    Graphics2D g = hires.createGraphics();
-    try {
-      g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-      g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-      document.render(null, g, new ViewBox(ssWidth, ssHeight));
-    } finally {
-      g.dispose();
-    }
-
-    // Downscale with high-quality bicubic interpolation
-    return scaleToFit(hires, width, height);
-  }
-
   private static byte[] getPngImage(BufferedImage image) {
     if (image == null) {
       return null;
@@ -330,8 +264,7 @@ public class CommonUtil {
     if (annotation != null) {
       return annotation;
     } else {
-      Set<Method> overrideHierarchy =
-          MethodUtils.getOverrideHierarchy(readMethod, Interfaces.INCLUDE);
+      Set<Method> overrideHierarchy = ReflectionUtil.getOverrideHierarchy(readMethod);
       for (Method m : overrideHierarchy) {
         annotation = m.getAnnotation(ann);
         if (annotation != null) {

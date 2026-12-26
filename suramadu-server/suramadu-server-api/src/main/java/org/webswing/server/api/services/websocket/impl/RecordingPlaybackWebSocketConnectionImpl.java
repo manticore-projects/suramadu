@@ -1,7 +1,5 @@
 package org.webswing.server.api.services.websocket.impl;
 
-import com.google.inject.Inject;
-import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.model.Msg;
@@ -21,6 +19,7 @@ import org.webswing.server.common.model.security.WebswingAction;
 import org.webswing.server.common.service.security.AbstractWebswingUser;
 import org.webswing.server.common.service.security.SecurityManagerService;
 import org.webswing.server.common.service.security.impl.WebswingSecuritySubject;
+import org.webswing.server.common.util.Pair;
 import org.webswing.server.common.util.ProtoMapper;
 
 import javax.websocket.*;
@@ -48,7 +47,6 @@ public class RecordingPlaybackWebSocketConnectionImpl extends AbstractWebSocketC
   private String path;
   private AbstractWebswingUser user;
 
-  @Inject
   public RecordingPlaybackWebSocketConnectionImpl(WebSocketService webSocketService) {
     this.webSocketService = webSocketService;
   }
@@ -113,7 +111,7 @@ public class RecordingPlaybackWebSocketConnectionImpl extends AbstractWebSocketC
         // incomplete
         return;
       }
-      BrowserToServerFrameMsgIn frame = (BrowserToServerFrameMsgIn) frameWithLength.getKey();
+      BrowserToServerFrameMsgIn frame = (BrowserToServerFrameMsgIn) frameWithLength.left();
 
       if (frame != null && frame.getPlayback() != null) {
         playback.handlePlaybackControl(frame.getPlayback());

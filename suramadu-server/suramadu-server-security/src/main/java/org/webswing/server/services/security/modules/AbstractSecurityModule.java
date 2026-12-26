@@ -1,15 +1,12 @@
 package org.webswing.server.services.security.modules;
 
-import com.github.mustachejava.DefaultMustacheFactory;
-import com.github.mustachejava.Mustache;
-import com.github.mustachejava.MustacheResolver;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.server.common.service.security.AbstractWebswingUser;
 import org.webswing.server.common.service.security.AuthenticatedWebswingUser;
 import org.webswing.server.common.service.security.impl.WebswingSecuritySubject;
 import org.webswing.server.common.util.ServerUtil;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.server.common.util.WebswingObjectMapper;
 import org.webswing.server.services.security.api.LoginResponseClosedException;
 import org.webswing.server.services.security.api.WebswingAuthenticationException;
@@ -74,27 +71,10 @@ public abstract class AbstractSecurityModule<T extends WebswingSecurityModuleCon
   private static final String LOGIN_REQUEST_MSG = "LoginRequestMsg";
 
   private final T config;
-  private final DefaultMustacheFactory mf;
-  private final Map<String, Mustache> compiledTemplates = new HashMap<>();
+  private final Map<String, HtmlTemplate> compiledTemplates = new HashMap<>();
 
   public AbstractSecurityModule(T config) {
     this.config = config;
-    mf = new DefaultMustacheFactory(new MustacheResolver() {
-
-      @Override
-      public Reader getReader(String resourceName) {
-        URL url = findTemplate(resourceName);
-        if (url != null) {
-          try {
-            InputStream is = url.openStream();
-            return new InputStreamReader(is, StandardCharsets.UTF_8);
-          } catch (IOException e) {
-            log.error("Failed to open Template from url: {}", sanitizeForLog(url.toString()));
-          }
-        }
-        return null;
-      }
-    });
   }
 
   public T getConfig() {
@@ -439,8 +419,7 @@ public abstract class AbstractSecurityModule<T extends WebswingSecurityModuleCon
   protected void processTemplate(Writer w, String template, Object[] variables) throws IOException {
     try {
       if (template != null && w != null) {
-        Mustache mustache = compileTemplate(template);
-        mustache.execute(w, variables);
+        compileTemplate(template).render(w, variables);
         w.flush();
       }
     } finally {
@@ -450,13 +429,23 @@ public abstract class AbstractSecurityModule<T extends WebswingSecurityModuleCon
     }
   }
 
-  private Mustache compileTemplate(String name) throws IOException {
-    Mustache mustache = compiledTemplates.get(name);
-    if (mustache == null) {
-      mustache = mf.compile(name);
-      compiledTemplates.put(name, mustache);
+  private HtmlTemplate compileTemplate(String name) throws IOException {
+    HtmlTemplate template = compiledTemplates.get(name);
+    if (template == null) {
+      template = new HtmlTemplate(name, this::readTemplate);
+      compiledTemplates.put(name, template);
     }
-    return mustache;
+    return template;
+  }
+
+  private String readTemplate(String name) throws IOException {
+    URL url = findTemplate(name);
+    if (url == null) {
+      throw new FileNotFoundException("Template not found: " + name);
+    }
+    try (InputStream is = url.openStream()) {
+      return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+    }
   }
 
   /**
@@ -506,14 +495,14 @@ public abstract class AbstractSecurityModule<T extends WebswingSecurityModuleCon
 
   public void logSuccess(HttpServletRequest r, String user) {
     String path = getConfig().getContext().getSecuredPath();
-    path = StringUtils.isEmpty(path) ? "/" : path;
+    path = StringUtil.isEmpty(path) ? "/" : path;
     String module = this.getClass().getName();
     auditLog("SUCCESS", r, path, module, user, "");
   }
 
   public void logFailure(HttpServletRequest r, String user, String reason) {
     String path = getConfig().getContext().getSecuredPath();
-    path = StringUtils.isEmpty(path) ? "/" : path;
+    path = StringUtil.isEmpty(path) ? "/" : path;
     String module = this.getClass().getName();
     auditLog("FAILED", r, path, module, user, reason);
   }

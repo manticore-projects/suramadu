@@ -1,7 +1,5 @@
 package org.webswing.server.common.util;
 
-import com.google.common.collect.Iterators;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -86,7 +84,7 @@ public class ServerUtil {
   }
 
   public static boolean isAdminUrlSameOrigin(String adminUrl, String url) {
-    if (StringUtils.isBlank(adminUrl)) {
+    if (StringUtil.isBlank(adminUrl)) {
       return false;
     }
 
@@ -330,7 +328,7 @@ public class ServerUtil {
     if (headers == null) {
       return null;
     }
-    return extractBearerToken(Iterators.forEnumeration(headers));
+    return extractBearerToken(headers.asIterator());
   }
 
   public static String extractBearerToken(Map<String, List<String>> map) {

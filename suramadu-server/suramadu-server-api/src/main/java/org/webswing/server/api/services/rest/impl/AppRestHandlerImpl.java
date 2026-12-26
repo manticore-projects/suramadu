@@ -1,10 +1,10 @@
 package org.webswing.server.api.services.rest.impl;
 
-import org.apache.commons.lang3.StringUtils;
 import org.webswing.server.api.GlobalUrlHandler;
 import org.webswing.server.api.base.PrimaryUrlHandler;
 import org.webswing.server.api.services.rest.AbstractAppRestHandler;
 import org.webswing.server.common.util.ServerUtil;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.server.common.util.VariableSubstitutor;
 import org.webswing.server.model.exception.WsException;
 import org.webswing.util.GitRepositoryState;
@@ -109,7 +109,7 @@ public class AppRestHandlerImpl extends AbstractAppRestHandler {
     }
 
     String url = VariableSubstitutor.basic().replace(global.getConfig().getAdminConsoleUrl());
-    if (StringUtils.isNotBlank(url) && url.toLowerCase().startsWith("http")
+    if (StringUtil.isNotBlank(url) && url.toLowerCase().startsWith("http")
         && ServerUtil.domainFromUrl(url).equals(header)) {
       return true;
     }

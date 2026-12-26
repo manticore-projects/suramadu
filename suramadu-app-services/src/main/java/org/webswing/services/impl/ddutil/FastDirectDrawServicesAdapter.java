@@ -1,7 +1,5 @@
 package org.webswing.services.impl.ddutil;
 
-import net.jpountz.xxhash.StreamingXXHash64;
-import net.jpountz.xxhash.XXHashFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.directdraw.DirectDrawServicesAdapter;
@@ -19,7 +17,6 @@ import java.util.Set;
 
 public class FastDirectDrawServicesAdapter extends DirectDrawServicesAdapter {
   private static final Logger log = LoggerFactory.getLogger(FastDirectDrawServicesAdapter.class);
-  XXHashFactory hashfactory = XXHashFactory.safeInstance();
   Set<String> missingFonts = new HashSet<>();
   long seed = 12345L;
 
@@ -30,12 +27,12 @@ public class FastDirectDrawServicesAdapter extends DirectDrawServicesAdapter {
 
   @Override
   public long getSignature(byte[] data) {
-    return hashfactory.hash64().hash(data, 0, data.length, seed);
+    return new XxHash64(seed).update(data, 0, data.length).getValue();
   }
 
   @Override
   public long computeHash(Image subImage) {
-    final StreamingXXHash64 shash = hashfactory.newStreamingHash64(seed);
+    final XxHash64 shash = new XxHash64(seed);
     final ByteBuffer byteBuffer = ByteBuffer.allocate(subImage.getWidth(null) * 4);
     final IntBuffer intBuffer = byteBuffer.asIntBuffer();
 

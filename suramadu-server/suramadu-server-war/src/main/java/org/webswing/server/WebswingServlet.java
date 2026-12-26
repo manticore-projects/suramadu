@@ -1,17 +1,13 @@
 package org.webswing.server;
 
-import com.google.inject.Binder;
-import com.google.inject.Guice;
-import com.google.inject.Injector;
-import com.google.inject.Module;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
 import org.webswing.server.api.GlobalUrlHandler;
-import org.webswing.server.api.services.sessionpool.SessionPoolHolderService;
 import org.webswing.server.api.services.startup.StartupService;
 import org.webswing.server.common.service.security.SecurityManagerService;
+import org.webswing.server.common.service.startup.impl.DefaultInitializer;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.server.services.sessionpool.impl.LocalSessionPoolConnector;
 import org.webswing.util.GitRepositoryState;
 
@@ -44,28 +40,22 @@ public class WebswingServlet extends HttpServlet {
   @Override
   public void init() throws ServletException {
     log.info("Initializing Webswing {}", GitRepositoryState.getInstance().getDescribe());
-    Module servletModule = new Module() {
-      public void configure(Binder binder) {
-        binder.bind(ServletContext.class).toInstance(getServletContext());
-      }
-    };
-
     try {
-      Injector injector = Guice.createInjector(servletModule, new WebswingServerModule());
-
+      // checks the temp folder and the locations of the configuration files
+      new DefaultInitializer();
+      // the services read system properties, so these must be complete first
       initializeDefaultSystemProperties();
 
-      this.startup = injector.getInstance(StartupService.class);
+      ServerServices services = new ServerServices(getServletContext());
+      this.startup = services.startup;
       this.startup.start();
-      this.securityManager = injector.getInstance(SecurityManagerService.class);
-      this.handler = injector.getInstance(GlobalUrlHandler.class);
+      this.securityManager = services.securityManager;
+      this.handler = services.globalHandler;
       this.handler.init();
 
       // initialize local session pool
-      SessionPoolHolderService sessionPoolHolder =
-          injector.getInstance(SessionPoolHolderService.class);
-      this.sessionPool = injector.getInstance(LocalSessionPoolConnector.class);
-      sessionPoolHolder.registerSessionPool(this.sessionPool);
+      this.sessionPool = services.startLocalSessionPool();
+      services.sessionPoolHolder.registerSessionPool(this.sessionPool);
     } catch (Exception e) {
       log.error("Initialization of Webswing failed. ", e);
       destroy();
@@ -100,13 +90,13 @@ public class WebswingServlet extends HttpServlet {
     log.info("Starting webswing server with id [{}]...",
         System.getProperty(Constants.WEBSWING_SERVER_ID));
 
-    if (StringUtils.isBlank(System.getProperty(Constants.WEBSWING_CONNECTION_SECRET))) {
+    if (StringUtil.isBlank(System.getProperty(Constants.WEBSWING_CONNECTION_SECRET))) {
       log.error("Missing {} system property!", Constants.WEBSWING_CONNECTION_SECRET);
       System.exit(-1);
     }
 
-    if (StringUtils.equalsIgnoreCase(System.getProperty(Constants.WEBSWING_CONNECTION_SECRET),
-        Constants.WEBSWING_CONNECTION_SECRET_DEFAULT)) {
+    if (Constants.WEBSWING_CONNECTION_SECRET_DEFAULT
+        .equalsIgnoreCase(System.getProperty(Constants.WEBSWING_CONNECTION_SECRET))) {
       String msg = "Please change " + Constants.WEBSWING_CONNECTION_SECRET
           + " system property to a non-default value in production!";
       log.error(msg, new IllegalStateException(msg));

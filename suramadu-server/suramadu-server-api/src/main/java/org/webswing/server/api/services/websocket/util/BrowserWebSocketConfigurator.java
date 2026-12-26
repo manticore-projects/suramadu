@@ -1,7 +1,5 @@
 package org.webswing.server.api.services.websocket.util;
 
-import com.google.inject.Inject;
-import com.google.inject.Injector;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -21,12 +19,9 @@ public class BrowserWebSocketConfigurator extends ServerEndpointConfig.Configura
   public static final String HEADER_USER_AGENT = "user-agent";
   public static final String AUTHENTICATED = "authenticated";
 
-  @Inject
-  private static Injector injector;
-
   @Override
   public <T> T getEndpointInstance(Class<T> endpointClass) throws InstantiationException {
-    return injector.getInstance(endpointClass);
+    return WebSocketEndpointFactory.create(endpointClass);
   }
 
   @Override

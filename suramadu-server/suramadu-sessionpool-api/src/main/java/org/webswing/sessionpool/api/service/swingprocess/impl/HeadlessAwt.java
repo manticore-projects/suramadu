@@ -40,8 +40,8 @@ final class HeadlessAwt {
   /** Set for the application JVM, read by the patched GraphicsEnvironment. */
   static final String HEADLESS_LIBRARY_PROPERTY = "webswing.awt.headlessLibrary";
   /**
-   * Optional server setting: {@code true} always uses the headless library, {@code false} never.
-   * By default it is used if the other one is missing or cannot be loaded.
+   * Optional server setting: {@code true} always uses the headless library, {@code false} never. By
+   * default it is used if the other one is missing or cannot be loaded.
    */
   private static final String MODE_PROPERTY = "webswing.awt.useHeadlessLibrary";
 
@@ -49,10 +49,10 @@ final class HeadlessAwt {
   private static final List<String> CLASSES = List.of("java/awt/AWTEvent", "java/awt/Button",
       "java/awt/Checkbox", "java/awt/Component", "java/awt/Container", "java/awt/Cursor",
       "java/awt/Dialog", "java/awt/Event", "java/awt/FileDialog", "java/awt/Frame",
-      "java/awt/Insets", "java/awt/KeyboardFocusManager", "java/awt/Menu",
-      "java/awt/MenuComponent", "java/awt/MenuItem", "java/awt/ScrollPane", "java/awt/Scrollbar",
-      "java/awt/TextArea", "java/awt/TextField", "java/awt/TrayIcon", "java/awt/Window",
-      "java/awt/event/InputEvent", "java/awt/event/KeyEvent", "sun/awt/SunToolkit");
+      "java/awt/Insets", "java/awt/KeyboardFocusManager", "java/awt/Menu", "java/awt/MenuComponent",
+      "java/awt/MenuItem", "java/awt/ScrollPane", "java/awt/Scrollbar", "java/awt/TextArea",
+      "java/awt/TextField", "java/awt/TrayIcon", "java/awt/Window", "java/awt/event/InputEvent",
+      "java/awt/event/KeyEvent", "sun/awt/SunToolkit");
 
   private static final int ACC_NATIVE = 0x0100;
 
@@ -102,7 +102,9 @@ final class HeadlessAwt {
     }
   }
 
-  /** Asks the runtime itself, once: only the dynamic linker knows whether all libraries are there. */
+  /**
+   * Asks the runtime itself, once: only the dynamic linker knows whether all libraries are there.
+   */
   private static boolean isLoadable(String javaExecutable) throws IOException {
     String classPath;
     try {
@@ -144,8 +146,8 @@ final class HeadlessAwt {
   private static Path createPatch(Path javaHome) throws IOException {
     File tempDir = Main.getTempDir();
     Path target = Files.createTempDirectory(tempDir.toPath(), "awt-headless-");
-    try (FileSystem jrt = FileSystems.newFileSystem(URI.create("jrt:/"),
-        Map.of("java.home", javaHome.toString()))) {
+    try (FileSystem jrt =
+        FileSystems.newFileSystem(URI.create("jrt:/"), Map.of("java.home", javaHome.toString()))) {
       for (String name : CLASSES) {
         Path source = jrt.getPath("/modules/java.desktop/" + name + ".class");
         if (Files.exists(source)) {

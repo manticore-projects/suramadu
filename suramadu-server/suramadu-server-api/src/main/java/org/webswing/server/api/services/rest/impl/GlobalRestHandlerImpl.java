@@ -1,12 +1,12 @@
 package org.webswing.server.api.services.rest.impl;
 
-import org.apache.commons.lang3.StringUtils;
 import org.webswing.server.api.GlobalUrlHandler;
 import org.webswing.server.api.model.ApplicationInfoMsg;
 import org.webswing.server.api.services.application.AppPathHandler;
 import org.webswing.server.api.services.rest.AbstractGlobalRestHandler;
 import org.webswing.server.common.model.security.WebswingAction;
 import org.webswing.server.common.util.ServerUtil;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.server.common.util.VariableSubstitutor;
 import org.webswing.server.model.exception.WsException;
 import tools.jackson.core.JacksonException;
@@ -70,7 +70,7 @@ public class GlobalRestHandlerImpl extends AbstractGlobalRestHandler {
       }
       case "/adminConsoleUrl": {
         String url = VariableSubstitutor.basic().replace(handler.getConfig().getAdminConsoleUrl());
-        if (StringUtils.isNotBlank(url)) {
+        if (StringUtil.isNotBlank(url)) {
           if (!url.endsWith("/")) {
             url += "/";
           }
@@ -90,7 +90,7 @@ public class GlobalRestHandlerImpl extends AbstractGlobalRestHandler {
     }
 
     String url = VariableSubstitutor.basic().replace(handler.getConfig().getAdminConsoleUrl());
-    if (StringUtils.isNotBlank(url) && url.toLowerCase().startsWith("http")
+    if (StringUtil.isNotBlank(url) && url.toLowerCase().startsWith("http")
         && ServerUtil.domainFromUrl(url).equals(header)) {
       return true;
     }

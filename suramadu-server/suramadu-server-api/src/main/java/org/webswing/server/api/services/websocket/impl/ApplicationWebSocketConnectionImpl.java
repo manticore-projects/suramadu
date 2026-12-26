@@ -1,7 +1,5 @@
 package org.webswing.server.api.services.websocket.impl;
 
-import com.google.inject.Inject;
-import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.model.Msg;
@@ -12,6 +10,7 @@ import org.webswing.server.api.services.sessionpool.SessionPoolHolderService;
 import org.webswing.server.api.services.swinginstance.ConnectedSwingInstance;
 import org.webswing.server.api.services.websocket.ApplicationWebSocketConnection;
 import org.webswing.server.api.services.websocket.util.ApplicationWebSocketConfigurator;
+import org.webswing.server.common.util.Pair;
 import org.webswing.server.common.util.ProtoMapper;
 
 import javax.websocket.*;
@@ -38,7 +37,6 @@ public class ApplicationWebSocketConnectionImpl extends AbstractWebSocketConnect
   private ConnectedSwingInstance instance;
   private boolean secured;
 
-  @Inject
   public ApplicationWebSocketConnectionImpl(SessionPoolHolderService sessionPoolHolderService) {
     this.sessionPoolHolderService = sessionPoolHolderService;
   }
@@ -73,7 +71,7 @@ public class ApplicationWebSocketConnectionImpl extends AbstractWebSocketConnect
         return;
       }
 
-      AppToServerFrameMsgOut msgOut = (AppToServerFrameMsgOut) frameWithLength.getKey();
+      AppToServerFrameMsgOut msgOut = (AppToServerFrameMsgOut) frameWithLength.left();
 
       if (msgOut.getHandshake() != null) {
         AppHandshakeMsgOut handshake = msgOut.getHandshake();

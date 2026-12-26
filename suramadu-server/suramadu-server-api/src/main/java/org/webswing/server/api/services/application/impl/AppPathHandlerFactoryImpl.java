@@ -1,7 +1,5 @@
 package org.webswing.server.api.services.application.impl;
 
-import com.google.inject.Inject;
-import com.google.inject.Singleton;
 import org.webswing.server.api.GlobalUrlHandler;
 import org.webswing.server.api.services.application.AppPathHandler;
 import org.webswing.server.api.services.application.AppPathHandlerFactory;
@@ -15,7 +13,6 @@ import org.webswing.server.api.services.websocket.WebSocketService;
 import org.webswing.server.common.model.SecuredPathConfig;
 import org.webswing.server.common.service.config.ConfigurationService;
 
-@Singleton
 public class AppPathHandlerFactoryImpl implements AppPathHandlerFactory {
 
   private final WebSocketService websocket;
@@ -27,7 +24,6 @@ public class AppPathHandlerFactoryImpl implements AppPathHandlerFactory {
   private final ConfigurationService<SecuredPathConfig> configService;
   private final SessionPoolHolderService sessionPoolHolderService;
 
-  @Inject
   public AppPathHandlerFactoryImpl(WebSocketService websocket,
       FileTransferHandlerFactory fileFactory, LoginHandlerFactory loginFactory,
       ResourceHandlerFactory resourceFactory, SecurityModuleFactory securityModuleFactory,

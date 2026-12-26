@@ -1,12 +1,12 @@
 package org.webswing.server.api.services.websocket.impl;
 
-import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
 import org.webswing.model.Msg;
 import org.webswing.server.api.services.websocket.WebSocketConnection;
 import org.webswing.server.common.util.JwtUtil;
+import org.webswing.server.common.util.Pair;
 
 import javax.websocket.CloseReason;
 import javax.websocket.CloseReason.CloseCodes;

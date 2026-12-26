@@ -1,6 +1,5 @@
 package org.webswing.server.api.services.security.modules.impl;
 
-import com.google.inject.Singleton;
 import org.webswing.server.api.services.security.modules.SecurityModuleFactory;
 import org.webswing.server.api.services.security.modules.SecurityModuleWrapper;
 import org.webswing.server.common.util.ConfigUtil;
@@ -9,7 +8,6 @@ import org.webswing.server.services.security.modules.noaccess.NoAccessSecurityMo
 
 import java.util.Map;
 
-@Singleton
 public class DefaultSecurityModuleFactoryImpl implements SecurityModuleFactory {
 
   public DefaultSecurityModuleFactoryImpl() {}

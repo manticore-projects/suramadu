@@ -1,10 +1,10 @@
 package org.webswing.server.common.service.url.impl;
 
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
 import org.webswing.server.common.service.url.*;
+import org.webswing.server.common.util.StringUtil;
 
 import java.io.File;
 import java.net.URI;
@@ -83,7 +83,7 @@ public class WebSocketUrlLoaderServiceImpl implements WebSocketUrlLoaderService 
       while (it.hasNext()) {
         String url = it.next();
 
-        if (StringUtils.isBlank(url)) {
+        if (StringUtil.isBlank(url)) {
           it.remove();
         }
 

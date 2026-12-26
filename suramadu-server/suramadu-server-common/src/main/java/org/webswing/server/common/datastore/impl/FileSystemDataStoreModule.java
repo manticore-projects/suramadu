@@ -1,6 +1,5 @@
 package org.webswing.server.common.datastore.impl;
 
-import org.apache.commons.io.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.server.common.datastore.AbstractDataStoreModule;
@@ -112,7 +111,7 @@ public class FileSystemDataStoreModule
     file.createNewFile();
 
     try (FileOutputStream fos = new FileOutputStream(file)) {
-      IOUtils.copy(is, fos);
+      is.transferTo(fos);
     }
   }
 

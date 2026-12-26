@@ -1,11 +1,5 @@
 package org.webswing.server.api.services.sessionpool.impl;
 
-import com.google.common.collect.Lists;
-import com.google.inject.Inject;
-import com.google.inject.Singleton;
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -33,8 +27,11 @@ import org.webswing.server.common.model.meta.VariableSetName;
 import org.webswing.server.common.model.security.WebswingAction;
 import org.webswing.server.common.service.security.impl.WebswingSecuritySubject;
 import org.webswing.server.common.service.stats.logger.InstanceStats;
+import org.webswing.server.common.util.ExceptionUtil;
 import org.webswing.server.common.util.JwtUtil;
 import org.webswing.server.common.util.LoggerStatisticsUtil;
+import org.webswing.server.common.util.Pair;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.server.common.util.VariableSubstitutor;
 import org.webswing.server.model.exception.WsException;
 import org.webswing.server.model.exception.WsInitException;
@@ -52,14 +49,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-@Singleton
 public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
 
   private static final Logger log = LoggerFactory.getLogger(SessionPoolHolderServiceImpl.class);
 
   private static final long SYNC_MESSAGE_TIMEOUT = TimeUnit.SECONDS.toMillis(3);
 
-  private final GlobalUrlHandler globalHandler;
+  private volatile GlobalUrlHandler globalHandler;
   private final WebSocketService webSocketService;
 
   private LoadBalanceResolver loadBalanceResolver = new RoundRobinLoadBalanceResolver();
@@ -71,11 +67,16 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
   private Map<String, PrimaryWebSocketConnection> reconnectWaiting =
       Collections.synchronizedMap(new HashMap<>());
 
-  @Inject
-  public SessionPoolHolderServiceImpl(GlobalUrlHandler globalHandler,
-      WebSocketService webSocketService) {
-    this.globalHandler = globalHandler;
+  public SessionPoolHolderServiceImpl(WebSocketService webSocketService) {
     this.webSocketService = webSocketService;
+  }
+
+  /**
+   * Must be called once before the service is used. The handler itself depends on this service, so
+   * it cannot be passed to the constructor.
+   */
+  public void setGlobalHandler(GlobalUrlHandler globalHandler) {
+    this.globalHandler = globalHandler;
   }
 
   @Override
@@ -200,7 +201,7 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
             serverConfig = globalHandler.getConfigBytes(getConfig.getPath());
           } catch (Exception e) {
             log.error("Error getting server configuration for path [{}]", getConfig.getPath(), e);
-            serverError = ExceptionUtils.getMessage(e);
+            serverError = ExceptionUtil.getMessage(e);
           }
 
           AdminConsoleFrameMsgOut msgOut = new AdminConsoleFrameMsgOut();
@@ -223,7 +224,7 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
             } catch (Exception e) {
               log.error("Error getting server meta configuration for path [{}]", getMeta.getPath(),
                   e);
-              serverError = ExceptionUtils.getMessage(e);
+              serverError = ExceptionUtil.getMessage(e);
             }
           }
 
@@ -255,7 +256,7 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
               log.error("Error while saving server configuration for path [{}]",
                   saveConfig.getPath(), e);
               serverResult = false;
-              serverError = ExceptionUtils.getStackTrace(e);
+              serverError = ExceptionUtil.getStackTrace(e);
             }
           }
 
@@ -421,7 +422,7 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
       String accessId, String servletPrefix) {
     AccessTokenCreatedMsgOut atcMsg = new AccessTokenCreatedMsgOut();
 
-    if (StringUtils.isBlank(acLoginToken)) {
+    if (StringUtil.isBlank(acLoginToken)) {
       return atcMsg;
     }
 
@@ -432,7 +433,7 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
 
     String webswingClaim = (String) claims.get(Constants.JWT_CLAIM_WEBSWING);
 
-    if (StringUtils.isBlank(webswingClaim)) {
+    if (StringUtil.isBlank(webswingClaim)) {
       return atcMsg;
     }
 
@@ -566,8 +567,8 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
         for (Entry<String, Pair<BigDecimal, Integer>> statEntry : entry.getValue().entrySet()) {
           MetricMsgOut metric = new MetricMsgOut();
           metric.setKey(statEntry.getKey());
-          metric.setValue(statEntry.getValue().getLeft().longValue());
-          metric.setAggregatedCount(statEntry.getValue().getRight());
+          metric.setValue(statEntry.getValue().left().longValue());
+          metric.setAggregatedCount(statEntry.getValue().right());
           stats.add(metric);
         }
 
@@ -808,7 +809,7 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
     if (adminConsole != null) {
       AdminConsoleFrameMsgOut msgOut = new AdminConsoleFrameMsgOut();
       msgOut.setRegisterInstances(
-          Lists.newArrayList(new RegisterInstanceMsgOut(path, instanceId, connected)));
+          new ArrayList<>(List.of(new RegisterInstanceMsgOut(path, instanceId, connected))));
       adminConsole.sendMessage(msgOut);
     }
   }
@@ -844,7 +845,7 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
       } catch (Exception e) {
         log.error("Error while getting config from session pool [{}] for path [{}]!",
             sessionPool.getId(), path, e);
-        return new AppConfigMsgOut(ExceptionUtils.getStackTrace(e));
+        return new AppConfigMsgOut(ExceptionUtil.getStackTrace(e));
       }
     });
 
@@ -853,7 +854,7 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
 
   private List<MapMsgOut> resolveAppConfig(String path, String user, String resolve,
       String sessionPoolId) {
-    if (StringUtils.isNotBlank(sessionPoolId)) {
+    if (StringUtil.isNotBlank(sessionPoolId)) {
       ServerSessionPoolConnector pool = findSessionPoolById(sessionPoolId);
 
       if (pool == null) {
@@ -861,12 +862,12 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
       }
 
       try {
-        return Lists
-            .newArrayList(new MapMsgOut(pool.getId(), pool.resolveConfig(path, user, resolve)));
+        return new ArrayList<>(
+            List.of(new MapMsgOut(pool.getId(), pool.resolveConfig(path, user, resolve))));
       } catch (Exception e) {
         log.error("Error while resolving from session pool [{}] for path [{}]!", pool.getId(), path,
             e);
-        return Lists.newArrayList(new MapMsgOut(pool.getId(), null));
+        return new ArrayList<>(List.of(new MapMsgOut(pool.getId(), null)));
       }
     }
 
@@ -886,7 +887,7 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
 
   private List<List<MapMsgOut>> searchAppVariables(String path, String user, String search,
       String sessionPoolId) {
-    if (StringUtils.isNotBlank(sessionPoolId)) {
+    if (StringUtil.isNotBlank(sessionPoolId)) {
       ServerSessionPoolConnector pool = findSessionPoolById(sessionPoolId);
 
       if (pool == null) {
@@ -938,7 +939,7 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
       } catch (Exception e) {
         log.error("Error while getting meta from session pool [{}] for path [{}]!",
             sessionPool.getId(), path, e);
-        return new AppConfigMsgOut(ExceptionUtils.getStackTrace(e));
+        return new AppConfigMsgOut(ExceptionUtil.getStackTrace(e));
       }
     });
 
@@ -954,7 +955,7 @@ public class SessionPoolHolderServiceImpl implements SessionPoolHolderService {
         log.error("Error while saving app config to session pool [{}] for path [{}]!",
             sessionPool.getId(), path, e);
         return new SaveConfigAppResultMsgOut(false, sessionPool.getId(),
-            ExceptionUtils.getStackTrace(e));
+            ExceptionUtil.getStackTrace(e));
       }
     });
 

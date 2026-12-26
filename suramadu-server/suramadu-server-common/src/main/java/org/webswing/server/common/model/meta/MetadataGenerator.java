@@ -1,15 +1,13 @@
 package org.webswing.server.common.model.meta;
 
-import org.apache.commons.lang3.ClassUtils;
-import org.apache.commons.lang3.ClassUtils.Interfaces;
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.reflect.MethodUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.server.common.model.Config;
 import org.webswing.server.common.model.meta.ConfigFieldEditorType.EditorType;
 import org.webswing.server.common.util.CommonUtil;
 import org.webswing.server.common.util.ConfigUtil;
+import org.webswing.server.common.util.ReflectionUtil;
+import org.webswing.server.common.util.StringUtil;
 
 import java.beans.BeanInfo;
 import java.beans.Introspector;
@@ -226,7 +224,7 @@ public class MetadataGenerator<T> {
   @SuppressWarnings({"unchecked", "rawtypes"})
   protected MetaObject toMetaObject(T config, ClassLoader cl, Object value, Class<?> type)
       throws Exception {
-    if (!ClassUtils.isAssignable(value.getClass(), type)) {
+    if (!ReflectionUtil.isAssignable(value.getClass(), type)) {
       value = ConfigUtil.instantiateConfig((Map) value, type);
     }
     MetadataGenerator generator = findGenerator(value);
@@ -256,7 +254,7 @@ public class MetadataGenerator<T> {
     ConfigFieldEditorType editor =
         CommonUtil.findAnnotation(readMethod, ConfigFieldEditorType.class);
     Class<?> type = null;
-    if (editor != null && !StringUtils.isEmpty(editor.className())) {
+    if (editor != null && !StringUtil.isEmpty(editor.className())) {
       type = cl.loadClass(editor.className());
     }
     return type;
@@ -276,21 +274,21 @@ public class MetadataGenerator<T> {
   protected EditorType guessEditorType(T config, ClassLoader cl, String propertyName,
       Method readMethod) {
     Class<?> returnType = readMethod.getReturnType();
-    if (ClassUtils.isAssignable(returnType, String.class)) {
+    if (ReflectionUtil.isAssignable(returnType, String.class)) {
       return EditorType.String;
     }
     if (returnType.isEnum()) {
       return EditorType.String;
     }
-    if (ClassUtils.isAssignable(returnType, Number.class, true)) {
+    if (ReflectionUtil.isAssignable(returnType, Number.class)) {
       return EditorType.Number;
     }
-    if (ClassUtils.isAssignable(returnType, Boolean.class, true)) {
+    if (ReflectionUtil.isAssignable(returnType, Boolean.class)) {
       return EditorType.Boolean;
     }
-    if (ClassUtils.isAssignable(returnType, List.class)) {
+    if (ReflectionUtil.isAssignable(returnType, List.class)) {
       Class<?> genericClass = getReturnTypeGeneric(readMethod, 0);
-      if (genericClass != null && ClassUtils.isAssignable(genericClass, String.class)) {
+      if (genericClass != null && ReflectionUtil.isAssignable(genericClass, String.class)) {
         return EditorType.StringList;
       } else {
         if (genericClass != null && findAnnotation(genericClass, ConfigType.class) != null) {
@@ -298,11 +296,12 @@ public class MetadataGenerator<T> {
         }
       }
     }
-    if (ClassUtils.isAssignable(returnType, Map.class)) {
+    if (ReflectionUtil.isAssignable(returnType, Map.class)) {
       Class<?> genericClassKey = getReturnTypeGeneric(readMethod, 0);
       Class<?> genericClassValue = getReturnTypeGeneric(readMethod, 1);
-      if (genericClassKey != null && ClassUtils.isAssignable(genericClassKey, String.class)) {
-        if (genericClassValue != null && ClassUtils.isAssignable(genericClassValue, String.class)) {
+      if (genericClassKey != null && ReflectionUtil.isAssignable(genericClassKey, String.class)) {
+        if (genericClassValue != null
+            && ReflectionUtil.isAssignable(genericClassValue, String.class)) {
           return EditorType.StringMap;
         } else {
           if (genericClassValue != null
@@ -312,7 +311,7 @@ public class MetadataGenerator<T> {
         }
       }
     }
-    if (ClassUtils.isAssignable(returnType, Object.class)) {
+    if (ReflectionUtil.isAssignable(returnType, Object.class)) {
       if (findAnnotation(returnType, ConfigType.class) != null) {
         return EditorType.Object;
       }
@@ -327,7 +326,7 @@ public class MetadataGenerator<T> {
 
   protected String getLabel(T config, ClassLoader cl, String propertyName, Method readMethod) {
     ConfigField configField = CommonUtil.findAnnotation(readMethod, ConfigField.class);
-    if (!StringUtils.isEmpty(configField.label())) {
+    if (!StringUtil.isEmpty(configField.label())) {
       return configField.label();
     } else {
       return propertyName;
@@ -337,7 +336,7 @@ public class MetadataGenerator<T> {
   protected String getDescription(T config, ClassLoader cl, String propertyName,
       Method readMethod) {
     ConfigField configField = CommonUtil.findAnnotation(readMethod, ConfigField.class);
-    if (!StringUtils.isEmpty(configField.description())) {
+    if (!StringUtil.isEmpty(configField.description())) {
       return configField.description();
     } else {
       return null;
@@ -401,10 +400,7 @@ public class MetadataGenerator<T> {
     if (annotation != null) {
       return annotation;
     } else {
-      List<Class<?>> superClasses = new ArrayList<Class<?>>();
-      superClasses.addAll(ClassUtils.getAllSuperclasses(type));
-      superClasses.addAll(ClassUtils.getAllInterfaces(type));
-      for (Class<?> c : superClasses) {
+      for (Class<?> c : ReflectionUtil.getSuperTypes(type)) {
         annotation = c.getAnnotation(ann);
         if (annotation != null) {
           return annotation;
@@ -417,7 +413,7 @@ public class MetadataGenerator<T> {
   public static Class<?> getReturnTypeGeneric(Method m, int index) {
     Class<?> generic = getGenericClass(m.getGenericReturnType(), index);
     if (generic == null) {
-      Set<Method> overrideHierarchy = MethodUtils.getOverrideHierarchy(m, Interfaces.INCLUDE);
+      Set<Method> overrideHierarchy = ReflectionUtil.getOverrideHierarchy(m);
       for (Method om : overrideHierarchy) {
         generic = getGenericClass(om.getGenericReturnType(), index);
         if (generic != null) {

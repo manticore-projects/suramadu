@@ -1,8 +1,5 @@
 package org.webswing.server.api;
 
-import com.google.inject.Inject;
-import com.google.inject.Singleton;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -27,6 +24,7 @@ import org.webswing.server.common.service.config.ConfigurationChangeEvent;
 import org.webswing.server.common.service.config.ConfigurationChangeListener;
 import org.webswing.server.common.service.config.ConfigurationService;
 import org.webswing.server.common.util.ServerUtil;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.server.model.exception.WsException;
 import org.webswing.server.services.security.api.BuiltInModules;
 import org.webswing.server.services.security.api.WebswingSecurityConfig;
@@ -42,7 +40,6 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.*;
 
-@Singleton
 public class GlobalUrlHandler extends PrimaryUrlHandler
     implements SecuredPathHandler, WebResourceProvider {
   private static final Logger log = LoggerFactory.getLogger(GlobalUrlHandler.class);
@@ -96,7 +93,6 @@ public class GlobalUrlHandler extends PrimaryUrlHandler
         }
       };
 
-  @Inject
   public GlobalUrlHandler(ConfigurationService<SecuredPathConfig> config,
       AppPathHandlerFactory appPathHandlerFactory, ResourceHandlerFactory resourceFactory,
       SecurityModuleFactory securityFactory, LoginHandlerFactory loginFactory,
@@ -153,7 +149,7 @@ public class GlobalUrlHandler extends PrimaryUrlHandler
       res.addHeader("X-Content-Type-Options", "nosniff");
       res.addHeader("X-XSS-Protection", "1; mode=block");
       res.addHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-      if (StringUtils.equalsIgnoreCase(req.getScheme(), "https")) {
+      if ("https".equalsIgnoreCase(req.getScheme())) {
         res.addHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
       }
     }
@@ -326,7 +322,7 @@ public class GlobalUrlHandler extends PrimaryUrlHandler
 
   @Override
   public URL getWebResource(String resource) {
-    if (!isCustomIndexPage() && StringUtils.equals("/index.html", toPath(resource))) {
+    if (!isCustomIndexPage() && Objects.equals("/index.html", toPath(resource))) {
       resource = System.getProperty(Constants.DEFAULT_WELCOME_PAGE, "/selector/index.html");
     }
     return super.getWebResource(resource);
@@ -358,7 +354,7 @@ public class GlobalUrlHandler extends PrimaryUrlHandler
 
   private boolean isCustomIndexPage() {
     String customFolder = getConfig().getWebFolder();
-    if (StringUtils.isBlank(customFolder)) {
+    if (StringUtil.isBlank(customFolder)) {
       return false;
     }
     File customFolderFile = resolveFile(customFolder);
@@ -435,7 +431,7 @@ public class GlobalUrlHandler extends PrimaryUrlHandler
   public void issueAdminConsoleAccessToken(HttpServletRequest req, HttpServletResponse res) {
     String loginToken =
         ServerUtil.parseTokenFromCookie(req, Constants.WEBSWING_SESSION_ADMIN_CONSOLE_LOGIN_TOKEN);
-    if (StringUtils.isBlank(loginToken)) {
+    if (StringUtil.isBlank(loginToken)) {
       res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
       return;
     }

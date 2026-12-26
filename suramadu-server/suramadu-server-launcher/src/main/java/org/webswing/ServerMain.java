@@ -4,6 +4,7 @@ import org.eclipse.jetty.alpn.server.ALPNServerConnectionFactory;
 import org.eclipse.jetty.compression.server.CompressionHandler;
 // Jetty 12 EE8
 import org.eclipse.jetty.ee8.webapp.WebAppContext;
+import org.eclipse.jetty.ee8.websocket.javax.server.config.JavaxWebSocketServletContainerInitializer;
 import org.eclipse.jetty.http2.server.HTTP2ServerConnectionFactory;
 // Jetty 12 core
 import org.eclipse.jetty.server.ConnectionFactory;
@@ -58,6 +59,12 @@ public class ServerMain {
     private static final int MAX_THREADS = 800;
     private static final int MIN_THREADS = 50;
     private static final int THREAD_IDLE_TIMEOUT_MS = 60_000;
+
+    // All classes annotated with @ServerEndpoint. A new endpoint must be added here.
+    private static final String WEBSOCKET_PACKAGE = "org.webswing.server.api.services.websocket.impl.";
+    private static final String[] WEBSOCKET_ENDPOINTS = {
+            "ApplicationWebSocketConnectionImpl", "BrowserWebSocketConnectionImpl",
+            "AdminConsoleWebSocketConnectionImpl", "RecordingPlaybackWebSocketConnectionImpl"};
 
     static Server server;
 
@@ -258,8 +265,6 @@ public class ServerMain {
         webapp.setWar(System.getProperty(Constants.WAR_FILE_LOCATION));
         webapp.setTempDirectory(new File(URI.create(System.getProperty(Constants.TEMP_DIR_PATH))));
         webapp.setPersistTempDirectory(true);
-        webapp.setAttribute("org.eclipse.jetty.server.webapp.WebInfIncludeJarPattern",
-                            ".*/suramadu-server-api-[^/]*\\.jar$");
 
         // -------- WebSocket idle hint --------
         // For jetty-ee8-websocket-javax-server. May or may not be honored depending
@@ -267,6 +272,19 @@ public class ServerMain {
         // is being set inside the WAR's ServerEndpointConfig and you'll need to
         // patch it there (javax.websocket Session.setMaxIdleTimeout, 0 = no limit).
         webapp.setAttribute("org.eclipse.jetty.ee8.websocket.javax.maxIdleTime", HTTP_IDLE_TIMEOUT_MS);
+
+        // Registered by name instead of scanning the WAR for @ServerEndpoint: this spares the
+        // annotation scanner and its libraries. The classes live in the WAR's class loader.
+        JavaxWebSocketServletContainerInitializer.configure(webapp, (context, container) -> {
+            ClassLoader loader = Thread.currentThread().getContextClassLoader();
+            for (String endpoint : WEBSOCKET_ENDPOINTS) {
+                try {
+                    container.addEndpoint(loader.loadClass(WEBSOCKET_PACKAGE + endpoint));
+                } catch (ClassNotFoundException e) {
+                    throw new IllegalStateException("WebSocket endpoint not found: " + endpoint, e);
+                }
+            }
+        });
 
         CompressionHandler compressionHandler = new CompressionHandler();
         compressionHandler.setHandler(webapp);

@@ -1,12 +1,12 @@
 package org.webswing.server.common.service.config;
 
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.server.common.extension.ExtensionClassLoader;
 import org.webswing.server.common.model.meta.ConfigContext;
 import org.webswing.server.common.model.meta.MetaObject;
 import org.webswing.server.common.util.CommonUtil;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.server.model.exception.WsException;
 
 import java.util.List;
@@ -104,7 +104,7 @@ public abstract class AbstractConfigurationService<T>
 
   public static String asPath(String path) {
     String p = CommonUtil.toPath(path);
-    if (StringUtils.isBlank(p)) {
+    if (StringUtil.isBlank(p)) {
       p = "/";
     }
     return p;

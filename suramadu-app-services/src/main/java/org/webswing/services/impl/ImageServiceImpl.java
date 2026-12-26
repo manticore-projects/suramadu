@@ -1,7 +1,6 @@
 package org.webswing.services.impl;
 
 import com.manticore.tools.ZPNG;
-import org.apache.commons.codec.binary.Base64;
 import org.webswing.common.WindowDecoratorTheme;
 import org.webswing.ext.services.ImageService;
 import org.webswing.toolkit.util.Util;
@@ -13,6 +12,7 @@ import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.Base64;
 
 public class ImageServiceImpl implements ImageService {
 
@@ -59,7 +59,7 @@ public class ImageServiceImpl implements ImageService {
   public Image readFromDataUrl(String dataUrl) {
     String encodingPrefix = "base64,";
     int contentStartIndex = dataUrl.indexOf(encodingPrefix) + encodingPrefix.length();
-    byte[] imageData = Base64.decodeBase64(dataUrl.substring(contentStartIndex));
+    byte[] imageData = Base64.getMimeDecoder().decode(dataUrl.substring(contentStartIndex));
 
     // create BufferedImage from byteArray
     BufferedImage inputImage = null;

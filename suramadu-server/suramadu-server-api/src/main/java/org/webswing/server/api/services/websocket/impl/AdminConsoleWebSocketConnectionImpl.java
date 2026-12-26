@@ -1,7 +1,5 @@
 package org.webswing.server.api.services.websocket.impl;
 
-import com.google.inject.Inject;
-import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.model.Msg;
@@ -11,6 +9,7 @@ import org.webswing.model.adminconsole.out.AdminConsoleFrameMsgOut;
 import org.webswing.server.api.services.sessionpool.SessionPoolHolderService;
 import org.webswing.server.api.services.websocket.AdminConsoleWebSocketConnection;
 import org.webswing.server.api.services.websocket.util.AdminConsoleWebSocketConfigurator;
+import org.webswing.server.common.util.Pair;
 import org.webswing.server.common.util.ProtoMapper;
 
 import javax.websocket.*;
@@ -33,7 +32,6 @@ public class AdminConsoleWebSocketConnectionImpl extends AbstractWebSocketConnec
 
   private boolean secured;
 
-  @Inject
   public AdminConsoleWebSocketConnectionImpl(SessionPoolHolderService sessionPoolHolderService) {
     this.sessionPoolHolderService = sessionPoolHolderService;
   }
@@ -57,7 +55,7 @@ public class AdminConsoleWebSocketConnectionImpl extends AbstractWebSocketConnec
         return;
       }
 
-      AdminConsoleFrameMsgIn msgIn = (AdminConsoleFrameMsgIn) frameWithLength.getKey();
+      AdminConsoleFrameMsgIn msgIn = (AdminConsoleFrameMsgIn) frameWithLength.left();
 
       if (msgIn.getHandshake() != null) {
         AdminConsoleHandshakeMsgIn handshake = msgIn.getHandshake();

@@ -1,7 +1,5 @@
 package org.webswing.server.common.util;
 
-import org.apache.commons.lang3.text.StrLookup;
-import org.apache.commons.lang3.text.StrSubstitutor;
 import org.webswing.Constants;
 import org.webswing.server.common.model.SecuredPathConfig;
 import org.webswing.server.common.model.SwingConfig;
@@ -20,7 +18,7 @@ import java.util.stream.Stream;
 public class VariableSubstitutor {
 
   private final Map<String, String> customVars;
-  private final StrSubstitutor subs;
+  private final VariableResolver subs;
 
   public static VariableSubstitutor basic() {
     return new VariableSubstitutor(new HashMap<String, String>());
@@ -95,25 +93,15 @@ public class VariableSubstitutor {
 
   public VariableSubstitutor(Map<String, String> customVars) {
     this.customVars = customVars;
-    this.subs = new StrSubstitutor(new StrLookup<String>() {
+    this.subs = new VariableResolver(this::getValue);
+  }
 
-      @Override
-      public String lookup(String key) {
-        String value = VariableSubstitutor.this.customVars.get(key);
-        if (value != null) {
-          return value;
-        }
-        value = System.getProperty(key);
-        if (value != null) {
-          return value;
-        }
-        value = System.getenv(key);
-        if (value != null) {
-          return value;
-        }
-        return null;
-      }
-    });
+  private String getValue(String key) {
+    String value = customVars.get(key);
+    if (value == null) {
+      value = System.getProperty(key);
+    }
+    return value == null ? System.getenv(key) : value;
   }
 
   public String replace(String string) {

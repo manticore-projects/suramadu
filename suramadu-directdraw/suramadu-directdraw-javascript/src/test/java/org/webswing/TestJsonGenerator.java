@@ -1,7 +1,6 @@
 package org.webswing;
 
 import com.manticore.tools.ZPNG;
-import org.apache.commons.codec.binary.Base64;
 import org.webswing.directdraw.DirectDraw;
 import org.webswing.directdraw.toolkit.VolatileWebImageWrapper;
 import org.webswing.directdraw.toolkit.WebImage;
@@ -19,6 +18,7 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -110,11 +110,11 @@ public class TestJsonGenerator {
   private static final JsonMapper mapper = new JsonMapper();
 
   public static String encodeImage(BufferedImage window) {
-    return Base64.encodeBase64String(getPngImage(window));
+    return Base64.getEncoder().encodeToString(getPngImage(window));
   }
 
   public static String encodeBytes(byte[] bytes) {
-    return Base64.encodeBase64String(bytes);
+    return Base64.getEncoder().encodeToString(bytes);
   }
 
   public static byte[] getPngImage(BufferedImage imageContent) {

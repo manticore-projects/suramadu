@@ -81,6 +81,25 @@ subprojects {
         compileOnly "org.eclipse.jetty.toolchain:jetty-javax-websocket-api:${jettyWebsocketApiVersion}"
     }
 
+    // Transitive libraries which nothing calls at run time: keep them out of the WAR (and the SBOM).
+    configurations.named('runtimeClasspath') {
+        // zpng-java uses JNA only, not its platform bindings
+        exclude group: 'net.java.dev.jna', module: 'jna-platform'
+        // optional for commons-beanutils (Shiro INI files)
+        exclude group: 'commons-collections', module: 'commons-collections'
+        // annotation scanning and JNDI: ServerMain registers the WebSocket endpoints itself
+        exclude group: 'org.eclipse.jetty.ee8', module: 'jetty-ee8-annotations'
+        exclude group: 'org.eclipse.jetty.ee8', module: 'jetty-ee8-plus'
+        exclude group: 'org.eclipse.jetty', module: 'jetty-annotations'
+        exclude group: 'org.eclipse.jetty', module: 'jetty-plus'
+        exclude group: 'org.eclipse.jetty', module: 'jetty-jndi'
+        exclude group: 'org.ow2.asm'
+        exclude group: 'jakarta.annotation', module: 'jakarta.annotation-api'
+        exclude group: 'jakarta.transaction', module: 'jakarta.transaction-api'
+        // compile time annotations
+        exclude group: 'org.jspecify', module: 'jspecify'
+    }
+
     // Toolchain lives in suramadu.java-conventions (17), overridden per-module where
     // needed (suramadu-app-toolkit-java27 → 27). The block that used to sit here also
     // assigned sourceCompatibility/targetCompatibility INSIDE toolchain{} — those are not

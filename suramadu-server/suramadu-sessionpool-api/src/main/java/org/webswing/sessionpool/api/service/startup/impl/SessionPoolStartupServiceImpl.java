@@ -1,24 +1,20 @@
 package org.webswing.sessionpool.api.service.startup.impl;
 
-import com.google.inject.Inject;
-import com.google.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.server.model.exception.WsInitException;
 import org.webswing.sessionpool.api.base.SessionPoolService;
 import org.webswing.sessionpool.api.service.startup.SessionPoolStartupService;
 
-import java.util.Set;
+import java.util.List;
 
-@Singleton
 public class SessionPoolStartupServiceImpl implements SessionPoolStartupService {
 
   private static final Logger log = LoggerFactory.getLogger(SessionPoolStartupServiceImpl.class);
 
-  Set<SessionPoolService> services;
+  private final List<? extends SessionPoolService> services;
 
-  @Inject
-  public SessionPoolStartupServiceImpl(Set<SessionPoolService> services) {
+  public SessionPoolStartupServiceImpl(List<? extends SessionPoolService> services) {
     this.services = services;
   }
 

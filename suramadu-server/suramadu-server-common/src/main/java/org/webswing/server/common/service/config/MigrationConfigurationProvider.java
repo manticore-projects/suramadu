@@ -1,7 +1,5 @@
 package org.webswing.server.common.service.config;
 
-import com.google.common.collect.Sets;
-import org.apache.commons.collections4.CollectionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.server.model.exception.WsInitException;
@@ -18,11 +16,11 @@ public abstract class MigrationConfigurationProvider<T> extends AbstractConfigur
   /**
    * Config keys migrated from "SwingConfig" to "SecuredPathConfig"
    */
-  private static final Set<String> MIGRATED_KEYS = Collections.unmodifiableSet(
-      Sets.newHashSet("name", "uploadMaxSize", "maxClients", "sessionMode", "monitorEdtEnabled",
-          "loadingAnimationDelay", "allowStealSession", "autoLogout", "goodbyeUrl"));
+  private static final Set<String> MIGRATED_KEYS =
+      Set.of("name", "uploadMaxSize", "maxClients", "sessionMode", "monitorEdtEnabled",
+          "loadingAnimationDelay", "allowStealSession", "autoLogout", "goodbyeUrl");
   private static final Set<String> SWING_CONFIG_REMOVED =
-      Collections.unmodifiableSet(Sets.newHashSet("recordingsFolder", "loggingDirectory"));
+      Set.of("recordingsFolder", "loggingDirectory");
 
   public MigrationConfigurationProvider() throws WsInitException {
     super();
@@ -71,7 +69,7 @@ public abstract class MigrationConfigurationProvider<T> extends AbstractConfigur
       }
 
       boolean needsSwingConfigMigration =
-          CollectionUtils.containsAny(swingConfig.keySet(), MIGRATED_KEYS);
+          swingConfig.keySet().stream().anyMatch(MIGRATED_KEYS::contains);
       boolean needsHomeDirMigration = pathConfig.containsKey("homeDir");
 
       if (needsSwingConfigMigration || needsHomeDirMigration) {

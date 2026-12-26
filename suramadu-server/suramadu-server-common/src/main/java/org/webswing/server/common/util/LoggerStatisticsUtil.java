@@ -1,6 +1,5 @@
 package org.webswing.server.common.util;
 
-import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.server.common.service.stats.StatisticsReader;
@@ -144,17 +143,16 @@ public class LoggerStatisticsUtil {
       return pair;
     }
 
-    int counts = pair.getRight() + otherPair.getRight();
+    int counts = pair.right() + otherPair.right();
 
     Number result = null;
     switch (aggregation) {
       case AVG:
-        result = mergeAverages(pair.getLeft(), pair.getRight(), otherPair.getLeft(),
-            otherPair.getRight());
+        result = mergeAverages(pair.left(), pair.right(), otherPair.left(), otherPair.right());
         break;
       default:
-        result = calculateValue(aggregation, pair.getLeft().doubleValue(),
-            otherPair.getLeft().doubleValue());
+        result =
+            calculateValue(aggregation, pair.left().doubleValue(), otherPair.left().doubleValue());
     }
 
     return Pair.of(new BigDecimal(result.toString()), counts);

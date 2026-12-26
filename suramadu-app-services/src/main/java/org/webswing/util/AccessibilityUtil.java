@@ -2,11 +2,10 @@ package org.webswing.util;
 
 import com.sun.java.accessibility.util.AccessibilityEventMonitor;
 import com.sun.java.accessibility.util.Translator;
-import org.apache.commons.lang3.ArrayUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.webswing.model.appframe.out.AccessibilityHierarchyMsgOut;
 import org.webswing.model.appframe.out.AccessibilityMsgOut;
 import org.webswing.model.appframe.out.FileDialogEventMsgOut.FileDialogEventType;
+import org.webswing.server.common.util.StringUtil;
 import org.webswing.toolkit.util.Util;
 
 import javax.accessibility.*;
@@ -295,7 +294,7 @@ public class AccessibilityUtil {
     }
 
     if (ctx.getAccessibleRole() == AccessibleRole.PANEL) {
-      if (StringUtils.isBlank(result.getText())) {
+      if (StringUtil.isBlank(result.getText())) {
         // ignore panel without text
         return null;
       }
@@ -383,7 +382,7 @@ public class AccessibilityUtil {
 
         if (members != null) {
           result.setSize(members.length);
-          result.setPosition(ArrayUtils.indexOf(members, a) + 1);
+          result.setPosition(Arrays.asList(members).indexOf(a) + 1);
         }
       }
     }
@@ -652,10 +651,10 @@ public class AccessibilityUtil {
       }
     }
 
-    if (StringUtils.isNotBlank(description)) {
+    if (StringUtil.isNotBlank(description)) {
       result.setDescription(description);
     }
-    if (StringUtils.isNotBlank(id)) {
+    if (StringUtil.isNotBlank(id)) {
       result.setId(id);
     }
 
@@ -724,7 +723,7 @@ public class AccessibilityUtil {
     }
 
     if (role != null && allowedHierarchyRoles.contains(role)
-        && (StringUtils.isNotBlank(text) || allowedNoTextHierarchyRoles.contains(role))) {
+        && (StringUtil.isNotBlank(text) || allowedNoTextHierarchyRoles.contains(role))) {
       AccessibilityHierarchyMsgOut msg = new AccessibilityHierarchyMsgOut(id, role, text);
       if (position != null && size != null) {
         msg.setPosition(position);
@@ -783,7 +782,7 @@ public class AccessibilityUtil {
           ctx.getAccessibleRelationSet().get(AccessibleRelation.LABELED_BY).getTarget();
       if (target != null && target.length > 0 && target[0] instanceof Accessible accessible) {
         String description = accessible.getAccessibleContext().getAccessibleName();
-        if (StringUtils.isNotBlank(description)) {
+        if (StringUtil.isNotBlank(description)) {
           return description;
         }
       }

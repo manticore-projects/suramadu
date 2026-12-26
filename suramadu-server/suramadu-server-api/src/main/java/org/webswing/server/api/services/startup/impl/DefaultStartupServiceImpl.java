@@ -1,24 +1,20 @@
 package org.webswing.server.api.services.startup.impl;
 
-import com.google.inject.Inject;
-import com.google.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.server.api.base.WebswingService;
 import org.webswing.server.api.services.startup.StartupService;
 import org.webswing.server.model.exception.WsInitException;
 
-import java.util.Set;
+import java.util.List;
 
-@Singleton
 public class DefaultStartupServiceImpl implements StartupService {
 
   private static final Logger log = LoggerFactory.getLogger(DefaultStartupServiceImpl.class);
 
-  Set<WebswingService> services;
+  private final List<? extends WebswingService> services;
 
-  @Inject
-  public DefaultStartupServiceImpl(Set<WebswingService> services) {
+  public DefaultStartupServiceImpl(List<? extends WebswingService> services) {
     this.services = services;
   }
 

@@ -1,6 +1,5 @@
 package org.webswing.server.api.base;
 
-import org.apache.commons.io.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -409,7 +408,7 @@ public abstract class AbstractUrlHandler implements UrlHandler, SecurableService
 
   protected void sendFile(HttpServletResponse res, File file) throws WsException {
     try (FileInputStream fis = new FileInputStream(file)) {
-      IOUtils.copy(fis, res.getOutputStream());
+      fis.transferTo(res.getOutputStream());
     } catch (IOException e) {
       throw new WsException(e);
     }

@@ -1,7 +1,5 @@
 package org.webswing.server.api.services.websocket.impl;
 
-import com.google.inject.Inject;
-import org.apache.commons.lang3.tuple.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.Constants;
@@ -25,6 +23,7 @@ import org.webswing.server.common.service.security.AbstractWebswingUser;
 import org.webswing.server.common.service.security.SecurityManagerService;
 import org.webswing.server.common.service.security.impl.WebswingSecuritySubject;
 import org.webswing.server.common.service.stats.StatisticsLogger;
+import org.webswing.server.common.util.Pair;
 import org.webswing.server.common.util.ProtoMapper;
 import org.webswing.server.common.util.ServerUtil;
 import org.webswing.server.model.exception.WsException;
@@ -60,7 +59,6 @@ public class BrowserWebSocketConnectionImpl extends AbstractWebSocketConnection
 
   private ConnectionHandshakeMsgIn reconnectHandshake;
 
-  @Inject
   public BrowserWebSocketConnectionImpl(WebSocketService webSocketService,
       SessionPoolHolderService sessionPoolHolderService) {
     this.webSocketService = webSocketService;
@@ -120,7 +118,7 @@ public class BrowserWebSocketConnectionImpl extends AbstractWebSocketConnection
         // incomplete
         return;
       }
-      BrowserToServerFrameMsgIn frame = (BrowserToServerFrameMsgIn) frameWithLength.getKey();
+      BrowserToServerFrameMsgIn frame = (BrowserToServerFrameMsgIn) frameWithLength.left();
 
       boolean currentInstance = instance != null && uuid().equals(instance.getConnectionId());
 
@@ -146,7 +144,7 @@ public class BrowserWebSocketConnectionImpl extends AbstractWebSocketConnection
       instance.handleBrowserMessage(frame);
 
       sessionPoolHolderService.logStatValue(instance.getInstanceId(), path,
-          StatisticsLogger.INBOUND_SIZE_METRIC, frameWithLength.getValue());
+          StatisticsLogger.INBOUND_SIZE_METRIC, frameWithLength.right());
     } catch (IOException e) {
       log.error("Could not decode proto message from browser [{}]!", session.getId(), e);
     }

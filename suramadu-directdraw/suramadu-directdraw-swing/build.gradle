@@ -2,7 +2,6 @@ apply plugin: 'suramadu.protobuf-conventions'
 
 dependencies {
     implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
-    implementation "commons-codec:commons-codec:${commonsCodecVersion}"
     implementation 'org.apache.bcel:bcel:+'
     implementation("com.manticore-projects.tools:zpng-java:+")
 }

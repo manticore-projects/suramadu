@@ -1,7 +1,6 @@
 package org.webswing.directdraw;
 
 import com.manticore.tools.ZPNG;
-import org.apache.commons.codec.binary.Base64;
 import org.webswing.directdraw.util.DirectDrawUtils;
 import org.webswing.directdraw.util.ImageConsumerAdapter;
 import org.webswing.directdraw.util.WebFontRegistry;
@@ -19,6 +18,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Scanner;
@@ -38,7 +38,7 @@ public class DirectDrawServicesAdapter {
   }
 
   public String encodeBytes(byte[] bytes) {
-    return Base64.encodeBase64String(bytes);
+    return Base64.getEncoder().encodeToString(bytes);
   }
 
   /**

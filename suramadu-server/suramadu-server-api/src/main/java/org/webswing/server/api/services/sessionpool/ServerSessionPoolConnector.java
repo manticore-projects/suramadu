@@ -1,6 +1,5 @@
 package org.webswing.server.api.services.sessionpool;
 
-import com.google.common.collect.Lists;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.model.adminconsole.in.ManageSessionPoolMsgIn;
@@ -34,7 +33,6 @@ import org.webswing.server.common.util.WebswingObjectMapper;
 import org.webswing.server.model.exception.WsException;
 import tools.jackson.core.JacksonException;
 
-import javax.annotation.Nullable;
 import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -402,7 +400,7 @@ public abstract class ServerSessionPoolConnector {
     instance.toggleStatisticsLogging(enabled);
   }
 
-  public final ThreadDumpMsgOut tryFindThreadDumpByInstanceIdIncludeClosed(@Nullable String path,
+  public final ThreadDumpMsgOut tryFindThreadDumpByInstanceIdIncludeClosed(String path,
       String instanceId, String timestamp) {
     if (path != null) {
       if (!instanceHolders.containsKey(path)) {
@@ -576,7 +574,7 @@ public abstract class ServerSessionPoolConnector {
   private void shutdown(ConnectedSwingInstance instance) {
     ServerToAppFrameMsgIn msgIn = new ServerToAppFrameMsgIn();
     SimpleEventMsgIn simpleEventMsgIn = new SimpleEventMsgIn(SimpleEventType.killSwingAdmin);
-    msgIn.setEvents(Lists.newArrayList(simpleEventMsgIn));
+    msgIn.setEvents(new ArrayList<>(List.of(simpleEventMsgIn)));
     instance.sendMessageToApp(msgIn);
   }
 

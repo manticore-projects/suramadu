@@ -1,6 +1,5 @@
 package org.webswing.server.services.security.extension.accessmapping;
 
-import org.apache.commons.lang3.StringUtils;
 import org.webswing.server.common.model.security.WebswingAction;
 import org.webswing.server.common.service.security.AuthenticatedWebswingUser;
 import org.webswing.server.services.security.extension.api.SecurityModuleExtension;
@@ -10,6 +9,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 public class AccessMappingSecurityExtension
@@ -48,7 +48,7 @@ public class AccessMappingSecurityExtension
 
             // check username valid
             for (String username : m.getUsers()) {
-              if (StringUtils.equals(user.getUserId(),
+              if (Objects.equals(user.getUserId(),
                   getConfig().getContext().replaceVariables(username))) {
                 return true;
               }

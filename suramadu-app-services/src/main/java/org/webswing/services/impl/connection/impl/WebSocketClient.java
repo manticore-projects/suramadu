@@ -96,8 +96,8 @@ final class WebSocketClient implements WebSocket.Listener {
     } catch (ExecutionException e) {
       Throwable cause = e.getCause();
       if (cause instanceof WebSocketHandshakeException h && h.getResponse() != null) {
-        throw new IOException("Server refused the websocket, HTTP status "
-            + h.getResponse().statusCode(), cause);
+        throw new IOException(
+            "Server refused the websocket, HTTP status " + h.getResponse().statusCode(), cause);
       }
       throw new IOException(cause.toString(), cause);
     }
@@ -114,8 +114,8 @@ final class WebSocketClient implements WebSocket.Listener {
   /**
    * Sends one message and waits until it is written.
    *
-   * @throws IOException if it could not be written within the time limit. The connection is unusable
-   *         then and has been dropped.
+   * @throws IOException if it could not be written within the time limit. The connection is
+   *         unusable then and has been dropped.
    */
   void send(byte[] message, long timeoutMs) throws IOException {
     Throwable failure;
@@ -241,8 +241,8 @@ final class WebSocketClient implements WebSocket.Listener {
       String proxy = System.getProperty(Constants.WEBSOCKET_CLIENT_PROXY_URI);
       if (proxy != null) {
         URI proxyUri = URI.create(proxy);
-        builder.proxy(
-            ProxySelector.of(new InetSocketAddress(proxyUri.getHost(), proxyUri.getPort())));
+        builder
+            .proxy(ProxySelector.of(new InetSocketAddress(proxyUri.getHost(), proxyUri.getPort())));
       }
       client = builder.build();
     }
@@ -267,8 +267,7 @@ final class WebSocketClient implements WebSocket.Listener {
 
   private static SSLContext createSslContext() throws GeneralSecurityException, IOException {
     String truststore = System.getProperty(Constants.WEBSOCKET_CLIENT_TRUSTSTORE);
-    boolean verifyHost =
-        !Boolean.getBoolean(Constants.WEBSOCKET_CLIENT_HOSTNAME_VERIFIER_DISABLED);
+    boolean verifyHost = !Boolean.getBoolean(Constants.WEBSOCKET_CLIENT_HOSTNAME_VERIFIER_DISABLED);
     if (truststore == null && verifyHost) {
       return SSLContext.getDefault();
     }
@@ -357,8 +356,9 @@ final class WebSocketClient implements WebSocket.Listener {
   }
 
   /**
-   * Checks the certificate chain, but not that the certificate belongs to the host. The JDK only has
-   * a switch for the whole JVM, which would affect the HTTPS connections of the application too.
+   * Checks the certificate chain, but not that the certificate belongs to the host. The JDK only
+   * has a switch for the whole JVM, which would affect the HTTPS connections of the application
+   * too.
    */
   private static final class AnyHostTrustManager extends X509ExtendedTrustManager {
     private final X509TrustManager delegate;

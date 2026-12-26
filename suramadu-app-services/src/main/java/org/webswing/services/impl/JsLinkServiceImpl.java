@@ -1,8 +1,6 @@
 package org.webswing.services.impl;
 
 import netscape.javascript.JSException;
-import org.apache.commons.lang3.ClassUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.webswing.ext.services.JsLinkService;
 import org.webswing.model.appframe.in.JavaEvalRequestMsgIn;
 import org.webswing.model.appframe.in.JsParamMsgIn;
@@ -10,6 +8,8 @@ import org.webswing.model.appframe.out.JSObjectMsgOut;
 import org.webswing.model.appframe.out.JavaObjectRefMsgOut;
 import org.webswing.model.appframe.out.JsParamMsgOut;
 import org.webswing.model.appframe.out.JsResultMsgOut;
+import org.webswing.server.common.util.ExceptionUtil;
+import org.webswing.server.common.util.ReflectionUtil;
 import org.webswing.toolkit.jslink.WebJSObject;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -93,7 +93,7 @@ public class JsLinkServiceImpl implements JsLinkService {
         return null;
       }
     } catch (Exception e) {
-      throw new JSException(ExceptionUtils.getStackTrace(e));
+      throw new JSException(ExceptionUtil.getStackTrace(e));
     }
   }
 
@@ -102,7 +102,7 @@ public class JsLinkServiceImpl implements JsLinkService {
     for (int i = 0; i < m.getParameterTypes().length; i++) {
       Class<?> type = m.getParameterTypes()[i];
       Object value = parseValue(javaReq.getParams().get(i));
-      if (ClassUtils.isAssignable(value == null ? null : value.getClass(), type, true)) {
+      if (ReflectionUtil.isAssignable(value == null ? null : value.getClass(), type)) {
         params[i] = value;
       } else if (value instanceof String string) {
         try {
@@ -131,7 +131,7 @@ public class JsLinkServiceImpl implements JsLinkService {
   public JsResultMsgOut generateJavaErrorResult(String correlationId, Throwable result) {
     JsResultMsgOut msg = new JsResultMsgOut();
     msg.setCorrelationId(correlationId);
-    msg.setError(ExceptionUtils.getStackTrace(result));
+    msg.setError(ExceptionUtil.getStackTrace(result));
     return msg;
   }
 

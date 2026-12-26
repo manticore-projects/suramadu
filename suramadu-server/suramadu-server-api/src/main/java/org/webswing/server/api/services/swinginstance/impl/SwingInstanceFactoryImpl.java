@@ -1,7 +1,5 @@
 package org.webswing.server.api.services.swinginstance.impl;
 
-import com.google.inject.Inject;
-import com.google.inject.Singleton;
 import org.webswing.model.common.in.ConnectionHandshakeMsgIn;
 import org.webswing.server.api.services.sessionpool.ServerSessionPoolConnector;
 import org.webswing.server.api.services.sessionpool.SessionPoolHolderService;
@@ -11,10 +9,8 @@ import org.webswing.server.api.services.swinginstance.SwingInstanceInfo;
 import org.webswing.server.api.services.websocket.PrimaryWebSocketConnection;
 import org.webswing.server.model.exception.WsException;
 
-@Singleton
 public class SwingInstanceFactoryImpl implements SwingInstanceFactory {
 
-  @Inject
   public SwingInstanceFactoryImpl(SessionPoolHolderService sessionPoolHolderService) {}
 
   @Override
