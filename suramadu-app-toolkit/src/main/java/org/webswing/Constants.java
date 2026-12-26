@@ -43,6 +43,11 @@ public interface Constants {
   String FILE_CHOOSER_PROP_DIALOG_MODE = "webswingFileDialogMode";
   String FILE_CHOOSER_DIALOG_MODE_LOCAL = "local";
   String FILE_CHOOSER_DIALOG_MODE_SERVER = "server";
+  // absolute path (String or File) of an existing directory: the visible chooser may navigate
+  // below it, but never above. Replaces the transfer folder limit of webswing.isolatedFs for this
+  // dialog and also works without it. Implies "server" mode; ignored in "local" mode.
+  // An unusable value refuses the dialog instead of opening it unrestricted.
+  String FILE_CHOOSER_PROP_DIALOG_SANDBOX = "webswingFileDialogSandbox";
   // Boolean: auto-approve the dialog after a browser upload completes (server mode)
   String FILE_CHOOSER_PROP_UPLOAD_AUTO_APPROVE = "webswingUploadAutoApprove";
   String SWING_SESSION_TIMEOUT_SEC = "webswing.sessionTimeoutSec";

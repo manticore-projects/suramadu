@@ -14,6 +14,7 @@ import org.webswing.toolkit.WebWindowPeer;
 import org.webswing.toolkit.api.component.HtmlPanel;
 import org.webswing.toolkit.api.lifecycle.ShutdownReason;
 import org.webswing.toolkit.extra.WindowManager;
+import org.webswing.toolkit.util.FileChooserIsolation;
 import org.webswing.toolkit.util.Services;
 import org.webswing.toolkit.util.Util;
 import org.webswing.util.AppLogger;
@@ -469,6 +470,10 @@ public class WebEventDispatcher extends AbstractEventDispatcher {
           }
 
           String validFilename = Util.resolveUploadFilename(currentDir, fileName);
+          if (!FileChooserIsolation.isAllowed(dialog, new File(currentDir, validFilename))) {
+            AppLogger.error("Upload rejected, target is outside the allowed folder: " + currentDir);
+            return;
+          }
 
           try (InputStream is = Services.getDataStoreService().readData("transfer", fileId)) {
             if (is == null) {

@@ -12,7 +12,7 @@ import org.webswing.toolkit.api.clipboard.PasteRequestContext;
 import org.webswing.toolkit.api.clipboard.WebswingClipboardData;
 import org.webswing.toolkit.api.file.WebswingFileChooserUtil;
 import org.webswing.toolkit.api.lifecycle.ShutdownReason;
-import org.webswing.toolkit.extra.IsolatedFsShellFolderManager;
+import org.webswing.toolkit.util.FileChooserIsolation;
 import org.webswing.toolkit.util.Services;
 import org.webswing.toolkit.util.ToolkitUtil;
 import org.webswing.toolkit.util.Util;
@@ -243,6 +243,10 @@ public abstract class AbstractPaintDispatcher implements PaintDispatcher {
       SwingUtilities.invokeLater(this::notifyFileDialogActive);
     } else {
       if (getFileChooserDialog() != null) {
+        if (!FileChooserIsolation.prepare(getFileChooserDialog())) {
+          SwingUtilities.invokeLater(getFileChooserDialog()::cancelSelection);
+          return;
+        }
         AppToServerFrameMsgOut msgOut = new AppToServerFrameMsgOut();
 
         AppFrameMsgOut f = new AppFrameMsgOut();
@@ -367,7 +371,9 @@ public abstract class AbstractPaintDispatcher implements PaintDispatcher {
     if (getFileChooserDialog() != null
         && Boolean.getBoolean(Constants.SWING_START_SYS_PROP_ALLOW_DOWNLOAD)) {
       File file = getFileChooserDialog().getSelectedFile();
-      if (file != null && file.exists() && !file.isDirectory() && file.canRead()) {
+      if (file != null && !FileChooserIsolation.isAllowed(getFileChooserDialog(), file)) {
+        AppLogger.error("Download rejected, file is outside the allowed folder: " + file);
+      } else if (file != null && file.exists() && !file.isDirectory() && file.canRead()) {
         String fileId = createHashedFileId(file.getName(), file.length());
 
         boolean registered = Services.getDataStoreService().registerFile(file, fileId, 30,
@@ -394,7 +400,9 @@ public abstract class AbstractPaintDispatcher implements PaintDispatcher {
       }
       if (selected != null) {
         for (File f : selected) {
-          if (f.exists() && f.canWrite()) {
+          if (!FileChooserIsolation.isAllowed(getFileChooserDialog(), f)) {
+            AppLogger.error("Delete rejected, file is outside the allowed folder: " + f);
+          } else if (f.exists() && f.canWrite()) {
             // FIXME delete in dataStore ?
             boolean deleted = f.delete();
             if (!deleted) {
@@ -921,20 +929,18 @@ public abstract class AbstractPaintDispatcher implements PaintDispatcher {
   protected abstract void setCurrentCursor(String winId, String cursor);
 
   protected void validateSelection(JFileChooser fileChooserDialog) {
-    if (Boolean.getBoolean(Constants.SWING_START_SYS_PROP_ISOLATED_FS)
-        && fileChooserDialog != null) {
-
+    if (fileChooserDialog != null) {
       try {
         if (fileChooserDialog.getSelectedFile() != null) {
-          if (!IsolatedFsShellFolderManager
-              .isSubfolderOfRoots(fileChooserDialog.getSelectedFile())) {
+          if (!FileChooserIsolation.isAllowed(fileChooserDialog,
+              fileChooserDialog.getSelectedFile())) {
             throw new IOException("Invalid selection " + fileChooserDialog.getSelectedFile());
           }
         }
         if (fileChooserDialog.getSelectedFiles() != null
             && fileChooserDialog.getSelectedFiles().length > 0) {
           for (File selection : fileChooserDialog.getSelectedFiles()) {
-            if (!IsolatedFsShellFolderManager.isSubfolderOfRoots(selection)) {
+            if (!FileChooserIsolation.isAllowed(fileChooserDialog, selection)) {
               throw new IOException("Invalid selection " + selection);
             }
           }

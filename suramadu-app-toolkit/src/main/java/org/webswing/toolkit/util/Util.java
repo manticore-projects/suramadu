@@ -888,7 +888,7 @@ public class Util {
     } else {
       int i = fileName.lastIndexOf('.');
       String base = i > 0 ? fileName.substring(0, i) : fileName;
-      String ext = i > 0 ? fileName.substring(i) : null;
+      String ext = i > 0 ? fileName.substring(i) : "";
       int next = 1;
       while (true) {
         String nextFN = base + " " + next + ext;
@@ -1000,6 +1000,21 @@ public class Util {
   }
 
   public static FileDialogEventType getFileChooserEventType(JFileChooser fileChooserDialog) {
+    // explicit per-dialog decision of the application, takes precedence over the configuration
+    Object mode = fileChooserDialog.getClientProperty(Constants.FILE_CHOOSER_PROP_DIALOG_MODE);
+    if (Constants.FILE_CHOOSER_DIALOG_MODE_LOCAL.equals(mode)
+        && fileChooserDialog.getFileSelectionMode() != JFileChooser.DIRECTORIES_ONLY) {
+      if (fileChooserDialog.getDialogType() == JFileChooser.OPEN_DIALOG) {
+        return FileDialogEventType.AutoUpload;
+      }
+      if (fileChooserDialog.getDialogType() == JFileChooser.SAVE_DIALOG) {
+        return FileDialogEventType.AutoSave;
+      }
+    }
+    if (Constants.FILE_CHOOSER_DIALOG_MODE_SERVER.equals(mode)
+        || FileChooserIsolation.hasSandbox(fileChooserDialog)) {
+      return FileDialogEventType.Open;
+    }
     if (Boolean.getBoolean(Constants.SWING_START_SYS_PROP_ISOLATED_FS)) {
       if (Boolean.TRUE
           .equals(fileChooserDialog.getClientProperty(WebswingFileChooserUtil.CUSTOM_FILE_CHOOSER))

@@ -512,8 +512,15 @@ public abstract class WebToolkit extends SunToolkit implements WebswingApiProvid
   @Override
   protected void initializeDesktopProperties() {
     if (Boolean.getBoolean(Constants.SWING_START_SYS_PROP_ISOLATED_FS)) {
-      this.desktopProperties.put("Shell.shellFolderManager",
-          "org.webswing.toolkit.extra.IsolatedFsShellFolderManager");
+      // part of modpatch-java-desktop. The JDK ignores an unknown class without any notice.
+      String manager = "sun.awt.shell.IsolatedShellFolderManager";
+      try {
+        Class.forName(manager, false, null);
+      } catch (ClassNotFoundException e) {
+        AppLogger.error("File system isolation is NOT active while browsing: " + manager
+            + " is missing, modpatch-java-desktop is outdated.");
+      }
+      this.desktopProperties.put("Shell.shellFolderManager", manager);
     } else {
       if (System.getProperty("os.name", "").startsWith("Windows")) {
         this.desktopProperties.put("Shell.shellFolderManager",
