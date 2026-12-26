@@ -81,7 +81,26 @@ public abstract class GraphicsEnvironment {
   }
 
   public static boolean isHeadless() {
-    return getHeadlessProperty();
+    return headlessLibraryPending && isAskedByNativeLibrary() || getHeadlessProperty();
+  }
+
+  // ── Webswing modification ────────────────────────────────────────────────────────────────────
+  // When the JDK loads libawt, that library asks isHeadless() once to choose between
+  // libawt_headless and libawt_xawt. Headless Java runtimes ship only the first one, but
+  // everybody else has to get "false", or no application could open a window. The server sets the
+  // property together with patched AWT classes that do not need libawt_xawt (see HeadlessAwt).
+  private static volatile boolean headlessLibraryPending =
+      Boolean.getBoolean("webswing.awt.headlessLibrary");
+
+  private static boolean isAskedByNativeLibrary() {
+    boolean result = StackWalker.getInstance()
+        .walk(frames -> frames.dropWhile(f -> f.getClassName().equals("java.awt.GraphicsEnvironment"))
+            .findFirst().map(f -> f.getClassName().startsWith("jdk.internal.loader.NativeLibraries"))
+            .orElse(false));
+    if (result) {
+      headlessLibraryPending = false; // the library remembers the answer
+    }
+    return result;
   }
 
   static String getHeadlessMessage() {

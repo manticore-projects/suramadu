@@ -59,6 +59,11 @@ The complete corresponding source for every released version is in this reposito
 - **Fewer libraries in the application JVM.** The connection from the application to the server uses
   the JDK's own WebSocket client. Tyrus and the `jakarta.websocket` API are gone; all settings
   (truststore, host name check, proxy, timeouts) work as before.
+- **Headless Java runtimes and slim containers work.** Applications died at startup with an
+  `UnsatisfiedLinkError` if the runtime had no `libawt_xawt.so` (`*-jre-headless` packages) or the
+  host had no X11 client libraries. Suramadu detects both and uses the JDK's headless AWT library
+  instead, with nothing to configure. Everywhere else the runtime is used as before.
+- **HTTPS only without `org.webswing.server.http.port`** no longer stops the server at startup.
 
 **Check when upgrading:** with `webswing.isolatedFs` on, dialogs could previously leave the transfer
 folder. An application that relied on this needs `webswingFileDialogSandbox` for the directory, or
@@ -271,7 +276,7 @@ Try the [Online JSQLFormatter running on Suramadu](http://jsqlformatter.manticor
 
 ### Features
 
-- **Truly headless operation on Linux** — no X server, no Xvfb, no virtual framebuffer. AWT initialises against an `--patch-module`–injected `GraphicsEnvironment` + `FontManagerFactory` that bypass `libawt_xawt.so` entirely. A `*-jre-headless` JDK package is sufficient; container images shrink accordingly.
+- **Truly headless operation on Linux** — no X server, no Xvfb, no virtual framebuffer. AWT initialises against an `--patch-module`–injected `GraphicsEnvironment` + `FontManagerFactory` that never open an X11 display. A `*-jre-headless` JDK package is sufficient; container images shrink accordingly.
 - **Shiro Security Plugin** with hot configuration reloading provides authorization via AD/LDAP/Database/Text Files with or without 2FA (Second Factor authorization)
 - **SVG Application Icons**
 - better server start scripts supporting SSL certificate registration and WAR version numbers
@@ -352,7 +357,9 @@ certificate, or as a stop-gap set `CRYPTO_POLICY=jdk` and plan the renewal.
 |-----------|---------|
 | JDK | 17 or later, up to and including **JDK 27** (21+ recommended; [Eclipse Temurin](https://adoptium.net/)). A **headless** JDK distribution is sufficient on Linux servers — see below. |
 
-**No X server, no Xvfb, no virtual framebuffer required.** Suramadu runs truly headless on Linux via `--patch-module java.desktop` replacements for `GraphicsEnvironment`, `PlatformGraphicsInfo`, and `FontManagerFactory`. The standard `*-jre-headless` package from your distribution (or any JRE/JDK without the GUI dependencies) is enough. `DISPLAY` is explicitly unset by the startup script; nothing in the child Swing JVM ever calls into `libawt_xawt.so` or attempts a display connection.
+**No X server, no Xvfb, no virtual framebuffer required.** Suramadu runs truly headless on Linux via `--patch-module java.desktop` replacements for `GraphicsEnvironment`, `PlatformGraphicsInfo`, and `FontManagerFactory`. The standard `*-jre-headless` package from your distribution (or any JRE/JDK without the GUI dependencies) is enough. `DISPLAY` is explicitly unset by the startup script; nothing in the child Swing JVM attempts a display connection.
+
+The X11 client libraries (`libX11`, `libXext`, `libXi`, `libXrender`, `libXtst`) are not needed either: if `libawt_xawt.so` is missing or cannot be loaded, applications use the JDK's `libawt_headless.so`. The server log shows which runtime this applies to. `-Dwebswing.awt.useHeadlessLibrary=true` or `false` on the server overrides the detection.
 
 ### Quick Start
 

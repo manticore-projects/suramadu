@@ -27,6 +27,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -348,6 +349,13 @@ public class SwingProcessServiceImpl implements SwingProcessService {
             + "require Xvfb or a real X server. Set -Dwebswing.jdkPatchJar=/path/to/jar to "
             + "enable truly headless mode.", shellFolderJarPath);
         patchModule = " --patch-module java.desktop=" + shellFolderJarPath;
+      }
+
+      // A headless runtime has no libawt_xawt.so: use its headless AWT library instead
+      Path headlessAwtPatch = HeadlessAwt.patchFor(java);
+      if (headlessAwtPatch != null) {
+        patchModule += File.pathSeparatorChar + headlessAwtPatch.toString() + " -D"
+            + HeadlessAwt.HEADLESS_LIBRARY_PROPERTY + "=true";
       }
 
       processConfig.setJvmArgs(modules + " " + bootCp + debug + patchModule // headless: replaces
