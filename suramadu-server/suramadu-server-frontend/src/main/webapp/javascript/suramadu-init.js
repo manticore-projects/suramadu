@@ -86,7 +86,11 @@
             recordingPlayback: getParam("recordingPlayback"),
             securityToken:     getParam("securityToken"),
             realm:             getParam("realm"),
-            debugLog:          getParam("debugLog")
+            debugLog:          getParam("debugLog"),
+            // true: Save As dialog instead of a normal browser download (Chromium, HTTPS)
+            directSave:        false,
+            // true: show downloaded PDF, image and text files in a new tab
+            openAfterDownload: false
         }
     };
 

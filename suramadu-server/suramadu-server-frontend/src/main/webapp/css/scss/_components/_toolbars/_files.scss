@@ -50,3 +50,12 @@
 
 }
 
+// Confirmation after a download, bottom right
+.ws-downloadmessage {
+	@extend .ws-toolbar;
+
+	&-text {
+		@include rel('margin-bottom', 10px);
+		overflow-wrap: anywhere;
+	}
+}

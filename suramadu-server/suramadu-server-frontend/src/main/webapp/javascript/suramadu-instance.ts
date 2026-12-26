@@ -85,6 +85,10 @@ interface IInstanceContext {
     hideTouchBar: boolean;
     directClipboard: boolean;
     autoAcceptSaveName: boolean;
+    /** Chromium on HTTPS: ask for the target with the native Save As dialog instead of a normal download. */
+    directSave: boolean;
+    /** Show a downloaded PDF, image or text file in a new browser tab. */
+    openAfterDownload: boolean;
     warnOnClose: boolean;
 }
 
@@ -166,6 +170,8 @@ export class WebswingInstanceModule extends ModuleDef<typeof webswingInstanceInj
             hideTouchBar: false,
             directClipboard: true,
             autoAcceptSaveName: true,
+            directSave: false,
+            openAfterDownload: false,
             warnOnClose: true
         };
     }
@@ -244,6 +250,8 @@ export class WebswingInstanceModule extends ModuleDef<typeof webswingInstanceInj
             cfg.hideTouchBar = options.hideTouchBar != null ? JSON.parse(options.hideTouchBar) : cfg.hideTouchBar;
             cfg.directClipboard = options.directClipboard != null ? JSON.parse(options.directClipboard) : cfg.directClipboard;
             cfg.autoAcceptSaveName = options.autoAcceptSaveName != null ? JSON.parse(options.autoAcceptSaveName) : cfg.autoAcceptSaveName;
+            cfg.directSave = options.directSave != null ? JSON.parse(options.directSave) : cfg.directSave;
+            cfg.openAfterDownload = options.openAfterDownload != null ? JSON.parse(options.openAfterDownload) : cfg.openAfterDownload;
             cfg.warnOnClose = options.warnOnClose != null ? JSON.parse(options.warnOnClose) : cfg.warnOnClose;
         }
         appletParams = appletParams != null ? appletParams : readAppletParams(cfg.rootElementWrapper);

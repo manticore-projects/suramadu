@@ -53,6 +53,28 @@ interface IUploadResponse {
     files: { name: string; id: string }[];
 }
 
+/**
+ * File types the browser can show by itself. The type is taken from this list and never from the
+ * server's answer: a blob: page has the origin of the application, so HTML, SVG or XML opened
+ * this way would run its scripts inside the session.
+ */
+const VIEWABLE_TYPES: { [extension: string]: string } = {
+    pdf: 'application/pdf',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    txt: 'text/plain;charset=utf-8',
+    log: 'text/plain;charset=utf-8',
+    csv: 'text/plain;charset=utf-8',
+    sql: 'text/plain;charset=utf-8',
+    json: 'text/plain;charset=utf-8'
+};
+const DOWNLOAD_MESSAGE_TIMEOUT = 15000;
+/** The new tab reads the file from memory, so its URL has to outlive the message. */
+const BLOB_URL_LIFETIME = 10 * 60 * 1000;
+
 export class FilesModule extends ModuleDef<typeof filesInjectable, IFilesService> {
     private html?: string;
     private holderMap: { [K: string]: IActiveFileDialogHolder } = {};
@@ -187,6 +209,9 @@ export class FilesModule extends ModuleDef<typeof filesInjectable, IFilesService
 
         const linkDialog = rootElement.find('div[data-id="downloadLinkDialog"]');
 
+        const downloadMessage = rootElement.find('div[data-id="downloadMessage"]');
+        let downloadMessageTimeout: number | undefined;
+
         // hide all
         uploadProgressBar.hide();
         autoUploadBar.hide();
@@ -197,6 +222,8 @@ export class FilesModule extends ModuleDef<typeof filesInjectable, IFilesService
         uploadBar.detach();
         linkDialog.hide();
         linkDialog.detach();
+        downloadMessage.hide();
+        downloadMessage.detach();
 
         // Combined progress over all in-flight requests (blueimp's 'progressall')
         const renderProgress = () => {
@@ -605,17 +632,124 @@ export class FilesModule extends ModuleDef<typeof filesInjectable, IFilesService
                     "buttonMessage": "${files.downloadLink.download.button}"
                 };
                 displayDownloadLinkDialog(msg, this.getFileUrl(url));
-            } else if (typeof (window as any).showSaveFilePicker === 'function') {
-                // Chromium: real "Save as" dialog streaming to a user-chosen location
-                this.downloadViaFilePicker(this.getFileUrl(url)).catch((e: any) => {
-                    if (e == null || e.name !== 'AbortError') {
-                        // not permitted (e.g. no user activation) - use the default download
-                        legacyIframeDownload(url);
-                    }
-                    // AbortError: the user cancelled the picker deliberately - do nothing
-                });
+            } else if (this.api.cfg.directSave && typeof (window as any).showSaveFilePicker === 'function') {
+                directSave(url);
+            } else if (this.api.cfg.openAfterDownload) {
+                downloadAndOpen(url);
             } else {
                 legacyIframeDownload(url);
+            }
+        }
+
+        const closeDownloadMessage = () => {
+            window.clearTimeout(downloadMessageTimeout);
+            downloadMessage.hide();
+            downloadMessage.detach();
+            this.api.focusDefault();
+        }
+
+        const showDownloadMessage = (text: string, fileName: string, open?: () => void) => {
+            window.clearTimeout(downloadMessageTimeout);
+            if (downloadMessage.closest(rootElement).length === 0) {
+                rootElement.append(downloadMessage);
+            }
+            downloadMessage.find('[data-id="downloadMessageText"]').text(this.api.translate(text));
+            // file names are untrusted - text only, never HTML
+            downloadMessage.find('[data-id="downloadMessageFile"]').text(fileName);
+            const openButton = downloadMessage.find('button[data-id="downloadMessageOpen"]');
+            openButton.toggle(open != null).off('click').on('click', () => {
+                open?.();
+                closeDownloadMessage();
+            });
+            downloadMessage.find('button[data-id="downloadMessageClose"]').off('click').on('click', closeDownloadMessage);
+            downloadMessage.show();
+            downloadMessageTimeout = window.setTimeout(closeDownloadMessage, DOWNLOAD_MESSAGE_TIMEOUT);
+        }
+
+        /** Hands an already received file to the browser's normal download. */
+        const downloadBlob = (blob: Blob, fileName: string) => {
+            const anchor = doc[0].createElement('a');
+            anchor.href = temporaryUrl(blob);
+            anchor.download = fileName;
+            anchor.style.display = 'none';
+            doc[0].body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+        }
+
+        /** False if the browser blocked the new tab. */
+        const openInTab = (blob: Blob, type: string) => window.open(temporaryUrl(blob.slice(0, blob.size, type)), '_blank') != null;
+
+        const directSave = async (url: string) => {
+            let response: Response;
+            try {
+                response = await this.fetchFile(url);
+            } catch (e) {
+                legacyIframeDownload(url);
+                return;
+            }
+            const suggestedName = getFileName(response);
+            let handle: any;
+            try {
+                // needs the user's click to be recent, otherwise NotAllowedError
+                handle = await (window as any).showSaveFilePicker({ suggestedName });
+            } catch (e: any) {
+                if (e?.name === 'AbortError') {
+                    // the user cancelled deliberately
+                    response.body?.cancel();
+                } else {
+                    try {
+                        downloadBlob(await response.blob(), suggestedName);
+                    } catch (e1) {
+                        showDownloadMessage('${files.saveFailed}', suggestedName);
+                    }
+                }
+                return;
+            }
+            try {
+                await response.body!.pipeTo(await handle.createWritable());
+            } catch (e) {
+                console.error('Suramadu: saving the file failed', e);
+                showDownloadMessage('${files.saveFailed}', handle.name);
+                return;
+            }
+            const type = getViewableType(handle.name);
+            if (type == null) {
+                showDownloadMessage('${files.saved}', handle.name);
+                return;
+            }
+            let file: File;
+            try {
+                file = await handle.getFile();
+            } catch (e) {
+                showDownloadMessage('${files.saved}', handle.name);
+                return;
+            }
+            const opened = this.api.cfg.openAfterDownload && openInTab(file, type);
+            showDownloadMessage('${files.saved}', handle.name, opened ? undefined : () => openInTab(file, type));
+        }
+
+        const downloadAndOpen = async (url: string) => {
+            let response: Response;
+            try {
+                response = await this.fetchFile(url);
+            } catch (e) {
+                legacyIframeDownload(url);
+                return;
+            }
+            const fileName = getFileName(response);
+            let blob: Blob;
+            try {
+                blob = await response.blob();
+            } catch (e) {
+                console.error('Suramadu: download failed', e);
+                showDownloadMessage('${files.saveFailed}', fileName);
+                return;
+            }
+            downloadBlob(blob, fileName);
+            const type = getViewableType(fileName);
+            if (type != null && !openInTab(blob, type)) {
+                showDownloadMessage('${files.downloaded}', fileName, () => openInTab(blob, type));
             }
         }
 
@@ -708,23 +842,36 @@ export class FilesModule extends ModuleDef<typeof filesInjectable, IFilesService
         return baseUrl;
     }
 
-    private async downloadViaFilePicker(fileUrl: string) {
-        const response = await fetch(fileUrl, { credentials: 'same-origin' });
+    private async fetchFile(url: string) {
+        const response = await fetch(this.getFileUrl(url), { credentials: 'same-origin' });
         if (!response.ok || response.body == null) {
             throw new Error('Download failed: ' + response.status);
         }
-        const disposition = response.headers.get('Content-Disposition') || '';
-        const match = /filename\*?=(?:UTF-8''|")?([^";]+)/i.exec(disposition);
-        const suggestedName = match != null
-            ? decodeURIComponent(match[1].replace(/"/g, '').trim())
-            : 'download';
-        // must be called while the triggering user activation is still alive,
-        // otherwise throws NotAllowedError and the caller falls back
-        const handle = await (window as any).showSaveFilePicker({ suggestedName });
-        const writable = await handle.createWritable();
-        await response.body.pipeTo(writable);
+        return response;
     }
 
+}
+
+function getFileName(response: Response) {
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const match = /filename\*=(?:UTF-8'')?"?([^";]+)/i.exec(disposition) || /filename="?([^";]+)/i.exec(disposition);
+    const name = match != null ? match[1].trim() : 'download';
+    try {
+        return decodeURIComponent(name);
+    } catch (e) {
+        return name; // a plain name containing a percent sign
+    }
+}
+
+function getViewableType(fileName: string): string | undefined {
+    const extension = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase();
+    return VIEWABLE_TYPES.hasOwnProperty(extension) ? VIEWABLE_TYPES[extension] : undefined;
+}
+
+function temporaryUrl(blob: Blob) {
+    const url = URL.createObjectURL(blob);
+    window.setTimeout(() => URL.revokeObjectURL(url), BLOB_URL_LIFETIME);
+    return url;
 }
 
 function appendOrDetach(element: JQuery<HTMLElement>, parent: JQuery<HTMLElement>, bool: boolean) {
