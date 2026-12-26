@@ -65,7 +65,12 @@ public class ServerMain {
         Configuration config = ConfigurationImpl.parse(args);
         System.out.println(config.toString());
         System.setProperty(Constants.SERVER_EMBEDED_FLAG, "true");
-        System.setProperty(Constants.SERVER_PORT, config.getHttpPort());
+        // The HTTP port may be missing when only HTTPS is enabled
+        String port = StringUtil.isBlank(config.getHttpPort()) ? config.getHttpsPort()
+                                                               : config.getHttpPort();
+        if (port != null) {
+            System.setProperty(Constants.SERVER_PORT, port);
+        }
         System.setProperty(Constants.SERVER_HOST, config.getHost());
         System.setProperty(Constants.SERVER_CONTEXT_PATH, config.getContextPath());
         boolean isHttpsOnly = config.isHttps() && !config.isHttp();
