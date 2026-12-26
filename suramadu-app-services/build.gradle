@@ -12,6 +12,8 @@ dependencies {
 
     implementation "org.glassfish.tyrus:tyrus-client:${tyrusVersion}"
     implementation "org.glassfish.tyrus:tyrus-container-jdk-client:${tyrusVersion}"
+    implementation "jakarta.websocket:jakarta.websocket-client-api:${jakartaWebsocketApiVersion}"
+    implementation "jakarta.websocket:jakarta.websocket-api:${jakartaWebsocketApiVersion}"
     implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
     implementation "tools.jackson.core:jackson-databind:${jacksonVersion}"
     implementation "commons-io:commons-io:${commonsIoVersion}"

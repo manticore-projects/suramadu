@@ -54,6 +54,12 @@ node {
     workDir = file('.gradle/nodejs')
 }
 
+allprojects {
+    dependencyLocking {
+        lockAllConfigurations()
+    }
+}
+
 // ─── Apply java conventions to all subprojects ───────────────────────
 subprojects {
     if (project.name == 'rewrite-recipes') {
