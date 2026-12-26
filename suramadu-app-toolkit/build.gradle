@@ -5,11 +5,10 @@ dependencies {
     api project(':suramadu-modpatch:modpatch-java-desktop')
 }
 
-// Protobuf: sources are committed; regenerate on demand into sibling projects
-createRegenerateProtoTask('src/main/protobuf', [
-    "${projectDir}/../suramadu-app-services/src/main/java",
-    "${projectDir}/../suramadu-server/suramadu-server-common/src/main/java",
-])
+// Protobuf: sources are committed; regenerate on demand into suramadu-server-common, from where
+// suramadu-app-services uses them too
+createRegenerateProtoTask('src/main/protobuf',
+    "${projectDir}/../suramadu-server/suramadu-server-common/src/main/java")
 
 // ── Eval profiles ────────────────────────────────────────────────────
 if (project.hasProperty('eval')) {

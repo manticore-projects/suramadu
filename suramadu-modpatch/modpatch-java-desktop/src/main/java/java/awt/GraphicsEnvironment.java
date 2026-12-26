@@ -94,8 +94,9 @@ public abstract class GraphicsEnvironment {
 
   private static boolean isAskedByNativeLibrary() {
     boolean result = StackWalker.getInstance()
-        .walk(frames -> frames.dropWhile(f -> f.getClassName().equals("java.awt.GraphicsEnvironment"))
-            .findFirst().map(f -> f.getClassName().startsWith("jdk.internal.loader.NativeLibraries"))
+        .walk(frames -> frames
+            .dropWhile(f -> f.getClassName().equals("java.awt.GraphicsEnvironment")).findFirst()
+            .map(f -> f.getClassName().startsWith("jdk.internal.loader.NativeLibraries"))
             .orElse(false));
     if (result) {
       headlessLibraryPending = false; // the library remembers the answer
