@@ -250,6 +250,9 @@ export class DirectDraw {
     private fontsArray: string[] = [];
     /** FontFaces this context added to the document's FontFaceSet (removed on dispose). */
     private fontFaces: FontFace[] = [];
+    /** Settles when the last picture is drawn. */
+    // tslint:disable-next-line:no-any
+    private drawing: Promise<any> = Promise.resolve();
     /** Upper bound for waiting on one font face; a broken font must not stall rendering. */
     private static readonly FONT_LOAD_TIMEOUT_MS = 5000;
     private canvasBuffer:HTMLCanvasElement[] = [];
@@ -271,11 +274,22 @@ export class DirectDraw {
     }
 
     public drawBin(data: Uint8Array, targetCanvas?: HTMLCanvasElement): PromiseLike<HTMLCanvasElement> {
-        return this.drawWebImage(org.webswing.directdraw.proto.WebImageProto.decode(data), targetCanvas);
+        return this.enqueue(() => this.drawWebImage(org.webswing.directdraw.proto.WebImageProto.decode(data), targetCanvas));
     }
 
     public drawProto(data: WebImageProto, targetCanvas?: HTMLCanvasElement): PromiseLike<HTMLCanvasElement> {
-        return this.drawWebImage(data, targetCanvas);
+        return this.enqueue(() => this.drawWebImage(data, targetCanvas));
+    }
+
+    /**
+     * Pictures are drawn strictly one after another. A later one can redefine constants which the
+     * one before still needs while it waits for its fonts or images: after a repaint of everything
+     * the server numbers them from the beginning. It also must not use a font before it is loaded.
+     */
+    private enqueue(draw: () => PromiseLike<HTMLCanvasElement>): Promise<HTMLCanvasElement> {
+        const result = this.drawing.then(draw);
+        this.drawing = result.catch(() => undefined);
+        return result;
     }
 
     public iprtGraphicsDispose(id: number, imageContext: IImageContext) {
@@ -1075,6 +1089,7 @@ export class DirectDraw {
                     image.data = img;
                     resolveImg();
                 };
+                img.onerror = () => resolveImg();
                 img.src = dataurl;
             } else {
                 image.data = img;
@@ -1333,11 +1348,14 @@ export class DirectDraw {
                             reject(error);
                             this.config.onErrorMessage(error);
                         });
+                    } else {
+                        resolve(imageContext.canvas);
                     }
                 } else {
                     reject(new Error("ctx is null"));
                 }
             }).catch((error) => {
+            reject(error); // or the next picture would wait forever
             this.config.onErrorMessage(error);
         });
     }

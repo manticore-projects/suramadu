@@ -13,7 +13,9 @@ node {
     distBaseUrl = null   // repository is declared in settings.gradle
     download = true
     version = rootProject.findProperty('nodeVersion') ?: '24.+'
-    workDir = rootProject.file('.gradle/nodejs')   // shared with root, downloaded once
+    // One copy for each module: the setup task of one module deletes and unpacks this folder while
+    // npm of another one could be running from it. The archive is still downloaded only once.
+    workDir = project.file('.gradle/nodejs')
     nodeProjectDir = projectDir
 }
 

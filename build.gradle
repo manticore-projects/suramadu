@@ -46,7 +46,7 @@ tasks.named('dependencyCheckAggregate').configure {
     notCompatibleWithConfigurationCache('dependency-check-gradle is not CC compatible')
 }
 
-// ─── Node.js (installed at root, shared by frontend subprojects) ─────
+// ─── Node.js (the frontend modules have a copy each) ─────────────────
 node {
     distBaseUrl = null   // repository is declared in settings.gradle
     version = nodeVersion
@@ -229,16 +229,14 @@ tasks.register('ultraClean') {
     description = 'Deep clean: Gradle builds + Node installation + node_modules + webpack target/ + buildSrc caches'
 
     doLast {
-        // Root-level Node installation
-        delete '.gradle/nodejs'
         delete '.gradle/.cache'
 
         // buildSrc caches
         delete 'buildSrc/.gradle'
         delete 'buildSrc/build'
 
-        // Find and delete all node_modules and webpack target/ dirs
-        def dirsToClean = ['node_modules', 'target', '.tmp']
+        // Node installations, node_modules and webpack target/ dirs of all modules
+        def dirsToClean = ['.gradle/nodejs', 'node_modules', 'target', '.tmp']
         rootProject.allprojects.each { proj ->
             dirsToClean.each { dirName ->
                 def d = proj.file(dirName)

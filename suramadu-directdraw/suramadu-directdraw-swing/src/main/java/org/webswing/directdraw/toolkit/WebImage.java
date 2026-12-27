@@ -241,13 +241,13 @@ public class WebImage extends Image {
       if (topLevel) {
         constantPool.resetCacheOverflowCounters();
       }
-      return encode(dd, constantPool);
+      return encode(dd, constantPool, topLevel);
     } finally {
       constantPool.exitEncode();
     }
   }
 
-  private byte[] encode(DirectDraw dd, DrawConstantPool constantPool) {
+  private byte[] encode(DirectDraw dd, DrawConstantPool constantPool, boolean topLevel) {
 
     DirectDrawUtils.optimizeInstructions(dd, instructions);
 
@@ -271,12 +271,13 @@ public class WebImage extends Image {
       }
       instructionFields.bytes(3, instruction.toMessage(dd));
     }
-    // Drain requested fonts ONCE. Fonts are requested at paint time (WebGraphics /
-    // DrawInstructionFactory), so they are all queued before this method runs; the old
-    // per-instruction drain was pure allocation churn and additionally missed fonts requested
-    // by the last instruction's constants (they only shipped with the NEXT frame).
-    for (FontFaceConst fontConst : constantPool.registerRequestedFonts()) {
-      constantFields.bytes(5, fontConst.toMessage());
+    // Fonts are requested at paint time (WebGraphics / DrawInstructionFactory), so all of them are
+    // queued before this method runs. They belong to the outermost image: nested ones are encoded
+    // first, but the browser draws the texts of the outer image before it gets to them.
+    if (topLevel) {
+      for (FontFaceConst fontConst : constantPool.registerRequestedFonts()) {
+        constantFields.bytes(5, fontConst.toMessage());
+      }
     }
     return new MessageWriter(16).uint32(1, size.width).uint32(2, size.height)
         .append(instructionFields).append(constantFields).toByteArray();

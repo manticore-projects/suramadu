@@ -11,7 +11,7 @@
 # in the server log's child launch line: -Dwebswing.screenWidth / screenHeight
 # must match between the runs you compare.
 
-set -l url "http://localhost:8080/benchmark/"
+set -l url "http://localhost:8080/benchmark/?args=ALL"
 set -l browser $argv[1]
 set -l w 1600
 set -l h 1000

@@ -32,8 +32,16 @@ import java.util.Random;
  * <li>{@code IMAGE_FLOOD} — a fresh random raster image every frame: worst case, every frame a
  * cache MISS → full hash + ZPNG encode.</li>
  * <li>{@code IDLE} — nothing dirty: baseline noise floor (should produce near-zero frames).</li>
+ * <li>{@code WORKFLOW} — an office application operating itself, see {@link Workflow}. The only
+ * scene with a fixed number of steps instead of a fixed time (one step every
+ * {@code -Dbenchmark.workflowStepMs=N}, default 100), and thus the one to compare traffic with.</li>
  * </ul>
- * After one full cycle it prints {@code BENCHMARK DONE} and idles (exiting would kill the session).
+ * The scenes to run can be given as argument, separated by commas; the default is
+ * {@code WORKFLOW}, and {@code ALL} means the others. Afterwards it prints {@code BENCHMARK DONE} and exits, which ends the session
+ * and writes its summary to the server log. {@code -Dbenchmark.exit=false} keeps the window open
+ * until it is closed.
+ *
+ * <p>
  * Run a saturation variant by adding {@code -Dwebswing.drawDelayMs=1} to vmArgs.
  */
 public class Benchmark {
@@ -43,23 +51,32 @@ public class Benchmark {
   private static final int ICON_VARIANTS = 32;
   private static final int SCENE_SECONDS = Integer.getInteger("benchmark.sceneSeconds", 30);
   private static final int STEP_MS = Integer.getInteger("benchmark.stepMs", 10);
+  private static final int WORKFLOW_STEP_MS = Integer.getInteger("benchmark.workflowStepMs", 100);
+  private static final boolean EXIT =
+      Boolean.parseBoolean(System.getProperty("benchmark.exit", "true"));
+  private static final int EXIT_DELAY_MS = 2000; // for the last frame and its timestamps
   private static final long SEED = 42L;
+  private static final String ALL_SCENES = "TEXT_TABLE,ICON_TABLE,VECTOR,IMAGE_FLOOD,IDLE";
 
   private JFrame frame;
   private JScrollPane scroll;
   private Timer driver;
 
   public static void main(String[] args) {
-    SwingUtilities.invokeLater(() -> new Benchmark().start());
+    // an address without args leaves the variable of the configuration as it is
+    boolean given = args.length > 0 && !args[0].isBlank() && !args[0].startsWith("$");
+    String scenes = given ? args[0] : "WORKFLOW";
+    SwingUtilities.invokeLater(() -> new Benchmark()
+        .start(("ALL".equals(scenes) ? ALL_SCENES : scenes).split(",")));
   }
 
-  private void start() {
+  private void start(String[] scenes) {
     frame = new JFrame("Suramadu DirectDraw Benchmark");
-    frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+    frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
     frame.setSize(Toolkit.getDefaultToolkit().getScreenSize());
     frame.setLocation(0, 0);
     frame.setVisible(true);
-    runScenes(new String[] {"TEXT_TABLE", "ICON_TABLE", "VECTOR", "IMAGE_FLOOD", "IDLE"}, 0);
+    runScenes(scenes, 0);
   }
 
   private void runScenes(String[] scenes, int index) {
@@ -68,13 +85,7 @@ public class Benchmark {
       driver = null;
     }
     if (index >= scenes.length) {
-      BenchmarkStats.scene("DONE");
-      BenchmarkStats.flush();
-      System.out.println("BENCHMARK DONE");
-      frame.getContentPane().removeAll();
-      frame.getContentPane().add(new JLabel("Benchmark done.", SwingConstants.CENTER));
-      frame.revalidate();
-      frame.repaint();
+      finish();
       return;
     }
     String scene = scenes[index];
@@ -89,14 +100,53 @@ public class Benchmark {
       case "VECTOR" -> installVector();
       case "IMAGE_FLOOD" -> installImageFlood();
       case "IDLE" -> installIdle();
+      case "WORKFLOW" -> installWorkflow(() -> runScenes(scenes, index + 1));
       default -> throw new IllegalArgumentException(scene);
     }
     frame.revalidate();
     frame.repaint();
 
+    if ("WORKFLOW".equals(scene)) {
+      return; // ends after its last step
+    }
     Timer end = new Timer(SCENE_SECONDS * 1000, e -> runScenes(scenes, index + 1));
     end.setRepeats(false);
     end.start();
+  }
+
+  private void finish() {
+    BenchmarkStats.scene("DONE");
+    BenchmarkStats.flush();
+    System.out.println("BENCHMARK DONE");
+    frame.getContentPane().removeAll();
+    frame.getContentPane().add(new JLabel("Benchmark done.", SwingConstants.CENTER));
+    frame.revalidate();
+    frame.repaint();
+    if (EXIT) {
+      Timer exit = new Timer(EXIT_DELAY_MS, e -> {
+        BenchmarkStats.flush();
+        System.exit(0);
+      });
+      exit.setRepeats(false);
+      exit.start();
+    }
+  }
+
+  // ── WORKFLOW ────────────────────────────────────────────────────────
+
+  private void installWorkflow(Runnable whenDone) {
+    JTable table = new JTable(new BenchModel(false));
+    table.setRowHeight(24);
+    Workflow workflow = new Workflow(frame, table, makeIcons());
+    System.out.println("BENCHMARK WORKFLOW " + workflow.stepCount() + " steps");
+    driver = new Timer(WORKFLOW_STEP_MS, e -> {
+      if (!workflow.step()) {
+        workflow.dispose();
+        whenDone.run();
+      }
+    });
+    driver.setInitialDelay(1000); // the first picture of the window
+    driver.start();
   }
 
   // ── TEXT_TABLE / ICON_TABLE ─────────────────────────────────────────

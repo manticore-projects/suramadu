@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Summarize a BenchmarkStats CSV per scene.
 
-Usage: analyze_benchmark.py /path/to/benchmark.csv
+Usage: analyze.py /path/to/benchmark-<pid>.csv
 
 Joins FRAME rows (server build) with ACK rows (client render + RTT) on the frame's
 sendTimestamp, segments by SCENE markers, and prints p50/p95/p99 per scene for:

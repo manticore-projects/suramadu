@@ -58,7 +58,7 @@
     "launcherType" : "Desktop",
     "launcherConfig" : {
       "mainClass" : "org.webswing.benchmark.Benchmark",
-      "args" : ""
+      "args" : "${customArgs}"
     },
     "allowedCorsOrigins" : [ "*" ],
     "userDir" : "${user}",
@@ -84,13 +84,39 @@
 
 (Drop `suramadu-benchmark.jar` into `benchmark-lib/`.)
 
-## Running
+## Comparing two variants
 
-1. Start the server via script `org/webswing/benchmark/bench-browser.fish` to ensure same screen size. The app drives itself through
+`compare.py` answers the question whether a change makes the traffic smaller or the application
+faster. It opens the addresses in turns, waits for the end of each session, reads the summaries from
+the server log and prints the median with the smallest and largest value:
+
+```fish
+./compare.py --log ~/suramadu/logs/webswing.log --browser firefox \
+    protobuf='http://localhost:8080/benchmark/?args=WORKFLOW' \
+    wire='http://localhost:8080/benchmark/?args=WORKFLOW&wire=true'
+```
+
+- The scene `WORKFLOW` is an office application operating itself: tree, tabs, form, table, menus,
+  dialog and chart. It always executes the same 432 steps, so that the traffic of two runs is
+  comparable. It takes about 50 s. The other scenes run for a fixed time, which means that a faster
+  variant paints more frames.
+- `WORKFLOW` is the default. Other scenes can be selected with `?args=VECTOR,IDLE`, or `?args=ALL`
+  for all but `WORKFLOW`. This needs `"args" : "${customArgs}"` in the
+  configuration.
+- One more run at the beginning is not counted, it fills the font cache of the browser. `--fresh`
+  measures first visits instead.
+- To compare two builds of the server, use `--results b.json`, run the script with one address, change
+  the WAR and run it again with another name. The second run compares both.
+- The application exits at the end, which ends the session. Use `-Dbenchmark.exit=false` in the
+  vmArgs to keep the window open until you close it.
+
+## Frame timings
+
+1. Start the server via script `org/webswing/benchmark/bench-browser.fish` to ensure same screen size; it opens the address with `?args=ALL`. The app drives itself through
    TEXT_TABLE → ICON_TABLE → VECTOR → IMAGE_FLOOD → IDLE (30 s each), prints
-   `BENCHMARK DONE`, then idles. Do not minimise the browser tab — a hidden tab
+   `BENCHMARK DONE`, then exits. Do not minimise the browser tab — a hidden tab
    throttles rAF-driven acks and poisons the client numbers.
-2. `python analyze_benchmark.py logs/benchmark.csv`
+2. `python analyze.py logs/benchmark-<pid>.csv`
 3. Saturation variant (max pipeline throughput instead of latency at 30 fps):
    add `-Dwebswing.drawDelayMs=1` to vmArgs and rerun — fps becomes the headline
    number; latency percentiles become meaningless (always saturated).
