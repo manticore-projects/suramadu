@@ -9,12 +9,11 @@ const { execFileSync } = require('child_process');
 const frontend = path.resolve(__dirname, '..');
 const source = path.join(frontend, 'src/main/webapp/javascript');
 const output = path.join(frontend, '.tmp/wire-test');
-execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), path.join(source, 'wire/wire-decoder.ts'),
+execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), path.join(source, 'wire/wire-codec.ts'),
     '--outDir', output, '--rootDir', source, '--module', 'commonjs', '--target', 'ES2020', '--moduleResolution', 'node',
     '--lib', 'ES2020,DOM', '--skipLibCheck'], { cwd: frontend, stdio: 'inherit' });
 
 const { WireCodec } = require(path.join(output, 'wire/wire-codec.js'));
-const { createWireDecoder } = require(path.join(output, 'wire/wire-decoder.js'));
 const { serverBrowserFrameProto } = require(path.join(source, 'proto/proto.frame.js'));
 const { appFrameProtoOut } = require(path.join(source, 'proto/proto.out.js'));
 const dd = require('suramadu-directdraw-javascript').org.webswing.directdraw.proto;
@@ -69,7 +68,6 @@ function compare(expected, actual, at, graphics) {
 }
 
 const reader = WireCodec.reader();
-const decoder = createWireDecoder();
 const writer = WireCodec.writer();
 const count = int();
 let size = 0;
@@ -80,11 +78,8 @@ for (let i = 1; i <= count; i++) {
     size += wire.length;
     if (toBrowser) {
         const expected = toObjects(proto);
-        // WebAssembly, which is used, and JavaScript, which explains it
-        for (const twin of [decoder, reader]) {
-            const actual = twin.read(wire)[0];
-            compare(expected, actual instanceof Uint8Array ? toObjects(actual) : actual, 'message ' + i, new Map());
-        }
+        const actual = reader.read(wire)[0];
+        compare(expected, actual instanceof Uint8Array ? toObjects(actual) : actual, 'message ' + i, new Map());
     } else {
         const message = serverBrowserFrameProto.BrowserToServerFrameMsgInProto.decode(proto);
         if (Object.prototype.hasOwnProperty.call(message, 'appFrameMsgIn')) {

@@ -5,7 +5,7 @@ import { serverBrowserFrameProto } from "./proto/proto.frame";
 import { commonProto } from "./proto/proto.common";
 import { fixConnectionUrl, getToken } from './suramadu-util';
 import { WireCodec } from './wire/wire-codec';
-import { createWireDecoder } from './wire/wire-decoder';
+import { isWireAvailable } from './wire/wire-model';
 
 export const socketInjectable = {
     cfg: 'webswing.config' as const,
@@ -244,8 +244,7 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
             connectionUrl = fixConnectionUrl(this.api.cfg.mirrorConnectionUrl!);
         }
         const wsBaseUrl = connectionUrl.replace(/(http)(s)?\:\/\//, "ws$2://");
-        const reader = this.isWireEnabled() ? createWireDecoder() : null;
-        this.wire = reader != null ? { reader, writer: WireCodec.writer() } : null;
+        this.wire = this.isWireEnabled() && isWireAvailable() ? { reader: WireCodec.reader(), writer: WireCodec.writer() } : null;
         this.outbox = [];
         let url = wsBaseUrl + (this.wire != null ? 'async/swing-wire' : 'async/swing-bin');
         if (this.api.cfg.recordingPlayback) {

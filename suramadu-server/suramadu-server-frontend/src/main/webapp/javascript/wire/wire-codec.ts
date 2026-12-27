@@ -4,8 +4,7 @@
  * them together.
  */
 import { org } from "suramadu-directdraw-javascript";
-import { hash } from './wire-coder';
-import { COLOR, FLOAT, IWirePicture, NUMBER, REFERENCE, SYMBOL, WireModel, bitsToFloat, floatToBits } from './wire-model';
+import { COLOR, FLOAT, IWirePicture, NUMBER, REFERENCE, SYMBOL, WireModel, bitsToFloat, floatToBits, hash } from './wire-model';
 import { WIRE_SCHEMA } from './wire-schema';
 
 const enum Role { NONE, X, Y, POINTS, START_TIMESTAMP, SEND_TIMESTAMP, PICTURE }
@@ -89,7 +88,7 @@ const FONTS = 3160;
 const ARGUMENT_COUNT = 3170;
 const HAS_IMAGE = 3190;
 const ARGUMENTS = 3210;
-export const FIELDS = 3340;
+const FIELDS = 3340;
 
 const MAX_DEPTH = 64;
 const END = 99;
@@ -151,17 +150,13 @@ export class WireCodec extends WireModel {
     private expectedX = NaN;
     private expectedY = NaN;
 
-    protected constructor(writing: boolean, private readonly root: IMessage, slotBits: number, tableBits: number, maxValues: number) {
+    private constructor(writing: boolean, private readonly root: IMessage, slotBits: number, tableBits: number, maxValues: number) {
         super(writing, slotBits, tableBits, FIELDS, maxValues);
-    }
-
-    protected static toBrowser(): IMessage {
-        return SCHEMA.get("ServerToBrowserFrameMsgOutProto")!;
     }
 
     /** Everything the browser receives. */
     public static reader(): WireCodec {
-        return new WireCodec(false, WireCodec.toBrowser(), 18, 15, 1 << 23);
+        return new WireCodec(false, SCHEMA.get("ServerToBrowserFrameMsgOutProto")!, 18, 15, 1 << 23);
     }
 
     /** Everything the browser sends. */
@@ -170,7 +165,7 @@ export class WireCodec extends WireModel {
     }
 
     public write(messages: IValues[]): Uint8Array {
-        this.start(null);
+        this.start(new Uint8Array(0));
         for (let i = 0; i < messages.length; i++) {
             this.value(PLAIN, 0, SYMBOL); // only the server writes messages that take long
             this.node(this.root, messages[i], 0);
@@ -193,7 +188,7 @@ export class WireCodec extends WireModel {
 
     private plain(): Uint8Array {
         this.frame += this.value(PLAIN_FRAME, 0, SYMBOL);
-        return this.plainAttachment(PLAIN_DATA, new Uint8Array(0));
+        return this.plainAttachment(PLAIN_DATA);
     }
 
     // ─── Messages ───────────────────────────────────────────────────────
@@ -338,7 +333,7 @@ export class WireCodec extends WireModel {
             case 1:
                 return this.attachment(ATTACHMENTS, value);
             case 2:
-                return this.image(IMAGES, null);
+                return this.image(IMAGES);
             default:
                 throw new Error("Damaged message");
         }

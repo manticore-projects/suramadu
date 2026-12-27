@@ -30,7 +30,13 @@ class WireModel extends WireCoder {
   private static final int SELECTORS = 320;
   private static final int MIN_MATCH = 4;
   private static final int MAX_GUESSES = 16;
+  /** So many right first guesses in a row, and it's worth counting the next ones. */
+  private static final int RUN_START = 2;
+  private static final int MAX_EXPECTED_RUN = 64;
+  private static final int RUN_TABLE = 1 << 12;
   private static final int BUCKET = 4;
+  /** Fractions of a field have their own statistics. */
+  private static final int MORE_BITS = 5004;
   private static final int KEPT_TEXTS = 16;
   private static final int TEXT_WITH_ZERO = KEPT_TEXTS + 1;
   private static final int MAX_TEXT_MATCH = 24;
@@ -64,6 +70,22 @@ class WireModel extends WireCoder {
   private final int[] buckets;
   private final int bucketMask;
 
+  // A run of right first guesses is written as one number, by the writer when it ends
+  private int streak;
+  private boolean inRun;
+  private int run;
+  private int runField;
+  private int runContext1;
+  private int runContext2;
+  private int runContext3;
+  private int expectedRun;
+  private int lastRun;
+  private final int[] runs = new int[RUN_TABLE];
+  /** Where the first guess was wrong, as it will probably be again at the same place. */
+  private final boolean[] missed;
+
+  /** How long the last unexpected number of the field was. */
+  private final int[] lastBits;
   private final int[] guesses = new int[MAX_GUESSES];
   private final int[] guessKind = new int[MAX_GUESSES];
   private int guessCount;
@@ -84,6 +106,7 @@ class WireModel extends WireCoder {
     this.maxValues = maxValues;
     history = new int[1 << tableBits];
     historyField = new int[1 << tableBits];
+    missed = new boolean[1 << tableBits];
     historyMask = history.length - 1;
     longSequence = new int[1 << tableBits];
     shortSequence = new int[1 << tableBits];
@@ -95,6 +118,7 @@ class WireModel extends WireCoder {
     last = new int[fields];
     beforeLast = new int[fields];
     fieldHits = new int[fields];
+    lastBits = new int[fields + MORE_BITS];
     recentTexts = new Object[fields];
   }
 
@@ -130,7 +154,6 @@ class WireModel extends WireCoder {
     if (++valueCount > maxValues) {
       throw new IOException("Message is too long");
     }
-    weightField = field;
     int l1 = last[field];
     int l2 = beforeLast[field];
 
@@ -154,59 +177,69 @@ class WireModel extends WireCoder {
     int place = kind == REFERENCE || kind == FLOAT ? column : previous2;
     int bucket = (hash(field, place, 3) >>> 6 & bucketMask) * BUCKET;
 
-    guessCount = 0;
-    if (matching) {
-      guess(history[match], 0);
-    }
-    if (near > 0 && historyField[near] == field) {
-      guess(history[near], 7);
-    }
-    guess(longFollowers[longFollowerIndex], 1);
-    guess(followers[sequenceIndex], 2);
-    guess(followers[followerIndex], 3);
-    guess(l1, 4);
-    if (kind == NUMBER) {
-      guess(l1 + (l1 - l2), 5);
-    } else if (kind == FLOAT) {
-      float next = Float.intBitsToFloat(l1) * 2 - Float.intBitsToFloat(l2);
-      if (!Float.isNaN(next)) {
-        guess(Float.floatToRawIntBits(next), 5);
-      }
-    }
-    if (hasExtraGuess) {
-      hasExtraGuess = false;
-      guess(extraGuess, 6);
-    }
-    int fromBucket = kind == REFERENCE ? BUCKET : kind == FLOAT ? 1 : 2;
-    for (int i = 0; i < fromBucket; i++) {
-      if (buckets[bucket + i] != 0) {
-        guess(buckets[bucket + i], 8 + i);
-      }
-    }
-
+    int expected = matching ? history[match]
+        : near > 0 && historyField[near] == field ? history[near]
+            : longFollowers[longFollowerIndex];
     int length = matching ? Math.min(matchLength, 15) : 0;
     int fieldHistory = fieldHits[field];
     int result = value;
-    boolean hit = false;
-    for (int i = 0; i < guessCount && !hit; i++) {
-      int k = guessKind[i];
-      int g = guesses[i];
-      context(hash(hash(field, context), k, length + 1000));
-      context(hash(hash(field, fieldHistory & 255), k, i + 300));
-      context(hash(hash(field, g), k, i + 500));
-      context(hash(hash(field, g), previous1, i + 800));
-      context(hash(field, guessCount, i + 900));
-      context(hash(bucket, k, i + 600));
-      if (bit(g == value ? 1 : 0, 64 + k * 16 + length) == 1) {
-        hit = true;
-        result = g;
-        fieldHits[field] = fieldHistory << 3 | (i == 0 ? 1 : i == 1 ? 2 : 3);
+    boolean counted = streak >= RUN_START;
+    boolean hit = counted && isInRun(field, expected == value, matching, length);
+    weightField = field;
+    if (hit) {
+      result = expected;
+      fieldHits[field] = fieldHistory << 3 | 1;
+    } else {
+      if (counted) {
+        streak = 0;
+      }
+      guessCount = 0;
+      guess(expected, matching ? 0 : near > 0 && historyField[near] == field ? 7 : 1);
+      if (near > 0 && historyField[near] == field) {
+        guess(history[near], 7);
+      }
+      guess(longFollowers[longFollowerIndex], 1);
+      guess(followers[sequenceIndex], 2);
+      guess(followers[followerIndex], 3);
+      guess(l1, 4);
+      if (kind == NUMBER) {
+        guess(l1 + (l1 - l2), 5);
+      } else if (kind == FLOAT) {
+        float next = Float.intBitsToFloat(l1) * 2 - Float.intBitsToFloat(l2);
+        if (!Float.isNaN(next)) {
+          guess(Float.floatToRawIntBits(next), 5);
+        }
+      }
+      if (hasExtraGuess) {
+        guess(extraGuess, 6);
+      }
+      int fromBucket = kind == REFERENCE ? BUCKET : kind == FLOAT ? 1 : 2;
+      for (int i = 0; i < fromBucket; i++) {
+        if (buckets[bucket + i] != 0) {
+          guess(buckets[bucket + i], 8 + i);
+        }
+      }
+      for (int i = counted ? 1 : 0; i < guessCount && !hit; i++) {
+        int k = guessKind[i];
+        int g = guesses[i];
+        context(hash(hash(field, context), k, length + 1000));
+        context(hash(hash(field, fieldHistory & 255), k, i + 300));
+        context(hash(hash(field, g), k, i + 500));
+        context(hash(bucket, k, i + 600));
+        if (bit(g == value ? 1 : 0, 64 + k * 16 + length) == 1) {
+          hit = true;
+          result = g;
+          streak = i == 0 ? streak + 1 : 0;
+          fieldHits[field] = fieldHistory << 3 | (i == 0 ? 1 : i == 1 ? 2 : 3);
+        }
+      }
+      if (!hit) {
+        streak = 0;
+        result = surprise(field, value, kind, l1, context, fieldHistory);
+        fieldHits[field] = fieldHistory << 3;
       }
     }
-    if (!hit) {
-      result = surprise(field, value, kind, l1, context, fieldHistory);
-      fieldHits[field] = fieldHistory << 3;
-    }
+    hasExtraGuess = false;
 
     // remember it
     if (matching) {
@@ -233,6 +266,7 @@ class WireModel extends WireCoder {
     buckets[bucket] = result;
     history[historyEnd] = result;
     historyField[historyEnd] = field;
+    missed[historyEnd] = expected != result;
     shortSequence[shortIndex] = historyEnd;
     longSequence[longIndex] = historyEnd;
     longHash = (longHash + hash(result, field, 1)) * (0x2F0B4C47 << 4);
@@ -254,6 +288,98 @@ class WireModel extends WireCoder {
   }
 
   /** No guess was right. */
+  /**
+   * @param right whether the first guess is right, when writing
+   * @return whether it is right
+   */
+  private boolean isInRun(int field, boolean right, boolean matching, int length)
+      throws IOException {
+    if (!inRun) {
+      inRun = true;
+      run = 0;
+      runField = field;
+      runContext1 = hash(previous1, field);
+      runContext2 = hash(hash(previous1, previous2, previous3), field);
+      runContext3 = hash(field, length);
+      expectedRun = runs[runContext2 >>> 7 & RUN_TABLE - 1];
+      if (matching) {
+        expectedRun = 0;
+        int p = match;
+        while (expectedRun < MAX_EXPECTED_RUN && !missed[p] && p != historyEnd) {
+          expectedRun++;
+          p = p + 1 & historyMask;
+        }
+      }
+      if (!writing) {
+        run = lengthOfRun(0);
+      }
+    }
+    if (writing) {
+      if (right) {
+        run++;
+        return true;
+      }
+      lengthOfRun(run);
+    } else if (run > 0) {
+      run--;
+      return true;
+    }
+    inRun = false;
+    return false;
+  }
+
+  /** Before anything is written that isn't a value. */
+  private void endRun() throws IOException {
+    if (inRun) {
+      inRun = false;
+      if (writing) {
+        lengthOfRun(run);
+      } else if (run != 0) {
+        throw new IOException("Damaged message");
+      }
+    }
+  }
+
+  /** Uses only what was known when the run started, because that is when it's read. */
+  private int lengthOfRun(int value) throws IOException {
+    int field = weightField;
+    weightField = runField;
+    int result = expectedRun;
+    context(hash(runContext3, 11000));
+    context(hash(runContext1, 11001));
+    context(hash(expectedRun, runField, 11003));
+    context(hash(lastRun, expectedRun, 11004));
+    if (bit(value == expectedRun ? 1 : 0, 300 + Math.min(expectedRun, 7)) == 0) {
+      int v = value + 1;
+      int bits = 32 - Integer.numberOfLeadingZeros(v);
+      int expectedBits = 32 - Integer.numberOfLeadingZeros(expectedRun + 1);
+      int n = 1;
+      while (true) {
+        context(hash(n, expectedBits, 11010));
+        context(hash(runField, n, 11011));
+        context(hash(runContext1, n, 11012));
+        if (bit(n < bits ? 1 : 0, 308 + Math.min(n, 7)) == 0) {
+          break;
+        }
+        if (++n > 24) {
+          throw new IOException("Damaged message");
+        }
+      }
+      int r = 1;
+      for (int i = n - 2; i >= 0; i--) {
+        context(hash(hash(n, i), r, 11020));
+        context(hash(hash(runField, n), r, 11021));
+        context(hash(hash(runContext1, n), r, 11022));
+        r = r << 1 | bit(v >> i & 1, 316);
+      }
+      result = r - 1;
+    }
+    runs[runContext2 >>> 7 & RUN_TABLE - 1] = Math.min(result, MAX_EXPECTED_RUN);
+    lastRun = Math.min(result, 20);
+    weightField = field;
+    return result;
+  }
+
   private int surprise(int field, int value, int kind, int before, int context, int fieldHistory)
       throws IOException {
     return switch (kind) {
@@ -264,12 +390,20 @@ class WireModel extends WireCoder {
     };
   }
 
-  /** A signed number: how many bits it has, then the bits; the upper ones can be guessed. */
+  /**
+   * A signed number: how many bits it has, often as many as the last one, then the bits; the upper
+   * ones can be guessed.
+   */
   final int number(int field, int value, int context) throws IOException {
     int zigzag = value << 1 ^ value >> 31;
     int bits = 32 - Integer.numberOfLeadingZeros(zigzag);
-    int k = 1;
-    for (int i = 5; i >= 0; i--) {
+    int before = lastBits[field];
+    context(hash(field, before, 5001));
+    context(hash(hash(field, context), before, 6001));
+    context(hash(before, 7001));
+    boolean same = bit(bits == before ? 1 : 0, 317) == 1;
+    int k = same ? before : 1;
+    for (int i = 5; i >= 0 && !same; i--) {
       context(hash(field, k, 5000));
       context(hash(hash(field, context), k, 6000));
       context(hash(k, 7000));
@@ -279,6 +413,7 @@ class WireModel extends WireCoder {
     if (bits > 32) {
       throw new IOException("Damaged message");
     }
+    lastBits[field] = bits;
     if (bits <= 1) {
       return bits == 0 ? 0 : -1;
     }
@@ -427,6 +562,7 @@ class WireModel extends WireCoder {
     if (form != 0 && form != TEXT_WITH_ZERO) {
       throw new IOException("Damaged message");
     }
+    endRun();
     int length = form == 0 ? -1 : number(field, bytes.length, 1);
     if (length > MAX_TEXT) {
       throw new IOException("Damaged message");
@@ -505,6 +641,7 @@ class WireModel extends WireCoder {
    * this or one of the next messages reveals it, instead of being read as plausible nonsense.
    */
   final void check() throws IOException {
+    endRun();
     for (int i = 28; i < 32; i++) {
       int expected = checksum >>> i & 1;
       if (plainBit(expected) != expected) {
@@ -610,18 +747,21 @@ class WireModel extends WireCoder {
     int above2 = index + 1 < above.length ? above[index + 1] & 255 : 0;
     int shape = kindOf(c1) * 64 + kindOf(c2) * 16 + kindOf(c3) * 4 + kindOf(c4);
     int r = 1;
-    for (int i = 7; i >= 0; i--) {
+    if (expected >= 0) {
+      context(hash(textMatchLength, field, 12000));
+      context(hash(expected, c1, 12001));
+      context(hash(order3, expected, 12002));
+      context(hash(hash(above1, expected, 12003), Math.min(textMatchLength, 8)));
+      if (bit(value == expected ? 1 : 0, 41 + textMatchLength / 5) == 1) {
+        r = expected | 256;
+      }
+    }
+    for (int i = 7; i >= 0 && r < 256; i--) {
       context(hash(hash(r, 1, field), column));
       context(hash(hash(r, 2), c1));
-      context(hash(hash(r, 3), c1, c2));
-      context(hash(hash(r, 4), order3));
-      context(hash(hash(r, 5), order3, hash(c4, field)));
       context(hash(hash(r, 6, column), shape, Math.min(index, 3)));
       context(hash(hash(r, 7, above1), above2, kindOf(c1)));
-      context(hash(hash(r, 8, above1), c1, c2));
-      int e = expected >= 0 && (expected | 256) >> i + 1 == r ? (expected >> i & 1) * 2 + 1 : 0;
-      context(hash(e * 32 + textMatchLength, 9, e == 0 ? r : 0));
-      r = r << 1 | bit(value >> i & 1, 40 + (e == 0 ? 0 : 1 + textMatchLength / 5));
+      r = r << 1 | bit(value >> i & 1, 40);
     }
     int result = r & 255;
     checksum = hash(checksum, result);
@@ -648,6 +788,9 @@ class WireModel extends WireCoder {
   private static final int COLOR_TABLE = 1 << 16;
   private static final int MAX_KEPT_PIXELS = 1 << 20;
   private static final int LONG_RUN = 16;
+  private static final int ROW_CODED = 0;
+  private static final int ROW_EARLIER = 1;
+  private static final int ROW_ABOVE = 2;
 
   /** Colour that followed the same neighbours. */
   private int[] colorTable;
@@ -662,8 +805,7 @@ class WireModel extends WireCoder {
   private int earlier;
   private int colorIndex;
 
-  private int expectedPixel(int[] pixels, int[] old, int width, int i) {
-    int x = i % width;
+  private int expectedPixel(int[] pixels, int[] old, int width, int i, int x) {
     north = i >= width ? pixels[i - width] : x > 0 ? pixels[i - 1] : 0;
     west = x > 0 ? pixels[i - 1] : north;
     northWest = i >= width && x > 0 ? pixels[i - width - 1] : north;
@@ -679,6 +821,7 @@ class WireModel extends WireCoder {
     image.width = value(field, image.width, NUMBER);
     image.height = value(field + 1, image.height, NUMBER);
     image.channels = value(field + 2, image.channels, SYMBOL);
+    endRun();
     int width = image.width;
     long size = (long) width * image.height;
     if (width <= 0 || image.height <= 0 || size > 1 << 22) {
@@ -701,33 +844,80 @@ class WireModel extends WireCoder {
       }
     }
     weightField = field;
+    int copied = 0;
+    for (int start = 0; start < n; start += width) {
+      int copy = copiedRow(pixels, old, start, width, copied);
+      if (copy == ROW_CODED) {
+        row(pixels, old, width, start);
+      } else if (!writing) {
+        System.arraycopy(copy == ROW_EARLIER ? old : pixels,
+            copy == ROW_EARLIER ? start : start - width, pixels, start, width);
+      }
+      copied = copied << 2 & 255 | copy;
+      checksum = hash(checksum, pixels[start + width - 1]);
+    }
+    recentImages.add(0, image);
+    int kept = 0;
+    for (int i = 0; i < recentImages.size(); i++) {
+      kept += recentImages.get(i).pixels.length;
+      if (kept > MAX_KEPT_PIXELS || i >= 32) {
+        recentImages.subList(i, recentImages.size()).clear();
+      }
+    }
+    return image;
+  }
+
+  /** Most of a repainted window is the same as before. Whole rows are compared and copied fast. */
+  private int copiedRow(int[] pixels, int[] old, int start, int width, int copied)
+      throws IOException {
+    int end = start + width;
+    if (old != null) {
+      boolean same = writing && Arrays.equals(pixels, start, end, old, start, end);
+      context(hash(copied, 9800));
+      context(hash(copied & 3, 9801));
+      if (bit(same ? 1 : 0, 27) == 1) {
+        return ROW_EARLIER;
+      }
+    }
+    if (start > 0) {
+      boolean same = writing && Arrays.equals(pixels, start, end, pixels, start - width, start);
+      context(hash(copied, 9802));
+      context(hash(copied & 3, 9803));
+      if (bit(same ? 1 : 0, 28) == 1) {
+        return ROW_ABOVE;
+      }
+    }
+    return ROW_CODED;
+  }
+
+  private void row(int[] pixels, int[] old, int width, int start) throws IOException {
     int hitHistory = 0;
     int run = 0;
     boolean afterRun = false;
-    for (int i = 0; i < n; i++) {
+    for (int x = 0; x < width; x++) {
       if (run >= LONG_RUN) {
         int length = 0;
         if (writing) {
-          while (i + length < n
-              && pixels[i + length] == expectedPixel(pixels, old, width, i + length)) {
+          while (x + length < width && pixels[start + x + length] == expectedPixel(pixels, old,
+              width, start + x + length, x + length)) {
             length++;
           }
         }
         length = runLength(length);
-        if (length > n - i) {
+        if (length > width - x) {
           throw new IOException("Damaged message");
         }
-        for (int stop = i + length; i < stop; i++) {
-          pixels[i] = expectedPixel(pixels, old, width, i);
+        for (int stop = x + length; x < stop; x++) {
+          pixels[start + x] = expectedPixel(pixels, old, width, start + x, x);
+        }
+        if (x == width) {
+          break;
         }
         run = 0;
         hitHistory = 0xFFFF;
-        if (i == n) {
-          break;
-        }
         afterRun = true;
       }
-      int expected = expectedPixel(pixels, old, width, i);
+      int expected = expectedPixel(pixels, old, width, start + x, x);
       int same = (west == north ? 1 : 0) | (north == northWest ? 2 : 0)
           | (north == northEast ? 4 : 0) | (west == northWest ? 8 : 0) | (earlier == north ? 16 : 0)
           | (earlier == west ? 32 : 0);
@@ -738,7 +928,7 @@ class WireModel extends WireCoder {
       guess(earlier, 3);
       guess(northEast, 4);
       guess(northWest, 5);
-      int pixel = pixels[i];
+      int pixel = pixels[start + x];
       boolean hit = false;
       for (int j = afterRun ? 1 : 0; j < guessCount && !hit; j++) {
         int k = guessKind[j];
@@ -761,18 +951,9 @@ class WireModel extends WireCoder {
       }
       afterRun = false;
       checksum = hash(checksum, pixel);
-      pixels[i] = pixel;
+      pixels[start + x] = pixel;
       colorTable[colorIndex] = pixel;
     }
-    recentImages.add(0, image);
-    int kept = 0;
-    for (int i = 0; i < recentImages.size(); i++) {
-      kept += recentImages.get(i).pixels.length;
-      if (kept > MAX_KEPT_PIXELS || i >= 32) {
-        recentImages.subList(i, recentImages.size()).clear();
-      }
-    }
-    return image;
   }
 
   private int runLength(int value) throws IOException {
@@ -813,15 +994,32 @@ class WireModel extends WireCoder {
       int busy = Math.min(15, Math.abs(a - c) + Math.abs(b - c) >> 2);
       int difference = (byte) ((value >>> shift & 255) - g);
       int zigzag = (difference << 1 ^ difference >> 31) & 255;
-      int r = 1;
-      for (int i = 7; i >= 0; i--) {
-        context(hash(r, s, 9700));
-        context(hash(hash(r, s), busy, 9701));
-        context(hash(hash(r, s), Math.min(magnitude, 20), 9702));
-        context(hash(hash(r, s, g >> 2), busy, 9706));
-        r = r << 1 | bit(zigzag >> i & 1, 20 + s);
+      int size = 32 - Integer.numberOfLeadingZeros(zigzag);
+      int bits = 0;
+      while (bits < 8) {
+        int bs = hash(bits, s);
+        context(hash(bits, s, 9700));
+        context(hash(bs, busy, 9701));
+        context(hash(bs, Math.min(magnitude, 20), 9702));
+        context(hash(hash(bs, g >> 4), busy, 9706));
+        if (bit(bits < size ? 1 : 0, 20 + s) == 0) {
+          break;
+        }
+        bits++;
       }
-      zigzag = r & 255;
+      int r = Math.min(bits, 1);
+      for (int i = bits - 2; i >= 0; i--) {
+        int digit = zigzag >> i & 1;
+        if (i >= bits - 3) {
+          context(hash(hash(r, s), bits, 9710));
+          context(hash(hash(r, s), g >> 3, 9711));
+          digit = bit(digit, 318);
+        } else {
+          digit = plainBit(digit);
+        }
+        r = r << 1 | digit;
+      }
+      zigzag = r;
       difference = zigzag >>> 1 ^ -(zigzag & 1);
       int channel = g + difference & 255;
       if (s == 1) {

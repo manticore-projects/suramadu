@@ -9,32 +9,33 @@ import java.util.Arrays;
  * {@code -log2(probability)} bits on it. A decision that was guessed right costs next to nothing.
  *
  * <p>
- * Writing and reading run through the same method and therefore learn the same. This class has a
- * twin in the browser ({@code wire-coder.ts}): <b>every calculation has to give the same result in
- * Java and JavaScript</b>. That is why there are only 32 bit integers and the basic operations of
- * double, which IEEE 754 defines exactly, and no {@code Math.exp} or {@code Math.log}.
+ * Writing and reading run through the same method and therefore learn the same. This class and
+ * {@link WireModel} have a twin in the browser ({@code src/main/assembly/wire-model.ts}, compiled
+ * to WebAssembly): <b>every calculation has to give the same result in both</b>. That is why there
+ * are only 32 bit integers; the tables are made with the basic operations of double, which IEEE 754
+ * defines exactly, and without {@code Math.exp} or {@code Math.log}.
  */
 class WireCoder {
 
   /** The writer may leave out so many zeros at the end. Reading further means damaged data. */
   static final int MAX_MISSING = 32;
 
-  private static final int MAX_CONTEXTS = 10;
+  private static final int MAX_CONTEXTS = 4;
   private static final int COUNT_LIMIT = 127;
-  private static final double LEARNING_RATE = 0.02;
-  private static final double START_WEIGHT = 0.27;
+  /** Weights have 14 binary digits after the point. */
+  private static final int START_WEIGHT = 4424;
 
-  private static final double[] STRETCH = new double[4096];
-  private static final double[] SQUASH = new double[4097];
+  /** ln(p / (1 - p)) in steps of 1/170, by the upper 12 bits of p. */
+  private static final int[] STRETCH = new int[4096];
+  /** Its inverse, as a probability from 1 to 65535. */
+  private static final int[] SQUASH = new int[4096];
   private static final int[] RATE = new int[128];
 
   static {
     for (int i = 0; i < 4096; i++) {
-      double p = (i + 0.5) / 4096;
-      STRETCH[i] = ln(p / (1 - p));
-    }
-    for (int i = 0; i <= 4096; i++) {
-      SQUASH[i] = 1 / (1 + exp(-(i - 2048) / 170.0));
+      STRETCH[i] = (int) Math.floor(ln((i + 0.5) / (4095.5 - i)) * 170 + 0.5);
+      int p = (int) (65536 / (1 + exp(-(i - 2048) / 170.0)));
+      SQUASH[i] = Math.max(1, Math.min(65535, p));
     }
     for (int i = 0; i < RATE.length; i++) {
       RATE[i] = (int) (65536 / (i + 1.6));
@@ -56,10 +57,11 @@ class WireCoder {
   // Prediction. A slot has the probability in the upper 22 bits, below how often it was used
   private final int[] slots;
   private final int slotMask;
-  private final double[] weights;
-  private final double[] fieldWeights;
+  private final int[] weights;
+  private final int[] fieldWeights;
   private final int[] contexts = new int[MAX_CONTEXTS];
-  private final double[] inputs = new double[MAX_CONTEXTS];
+  private final int[] states = new int[MAX_CONTEXTS];
+  private final int[] inputs = new int[MAX_CONTEXTS];
   private int count;
 
   /** Selects the second set of weights. */
@@ -70,8 +72,8 @@ class WireCoder {
     slots = new int[1 << slotBits];
     slotMask = slots.length - 1;
     Arrays.fill(slots, 1 << 31);
-    weights = new double[selectors * MAX_CONTEXTS];
-    fieldWeights = new double[fields * MAX_CONTEXTS];
+    weights = new int[selectors * MAX_CONTEXTS];
+    fieldWeights = new int[fields * MAX_CONTEXTS];
     Arrays.fill(weights, START_WEIGHT);
     Arrays.fill(fieldWeights, START_WEIGHT);
   }
@@ -232,18 +234,6 @@ class WireCoder {
     contexts[count++] = (h ^ h >>> 15) & slotMask;
   }
 
-  private static double squash(double x) {
-    double q = x * 170 + 2048;
-    if (q < 0.001) {
-      q = 0.001;
-    }
-    if (q > 4095.99) {
-      q = 4095.99;
-    }
-    int i = (int) q;
-    return SQUASH[i] + (SQUASH[i + 1] - SQUASH[i]) * (q - i);
-  }
-
   /**
    * One decision in the contexts given before.
    *
@@ -254,27 +244,24 @@ class WireCoder {
   final int bit(int bit, int selector) throws IOException {
     int w = selector * MAX_CONTEXTS;
     int u = weightField * MAX_CONTEXTS;
-    double sumW = 0;
-    double sumU = 0;
+    int sum = 0;
     for (int i = 0; i < count; i++) {
-      double x = STRETCH[slots[contexts[i]] >>> 20];
-      inputs[i] = x;
-      sumW += x * weights[w + i];
-      sumU += x * fieldWeights[u + i];
+      states[i] = slots[contexts[i]];
+      inputs[i] = STRETCH[states[i] >>> 20];
+      sum += inputs[i] * (weights[w + i] + fieldWeights[u + i]);
     }
-    double p1 = squash((sumW + sumU) * 0.5);
-    int probability = (int) (p1 * 65536);
-    int result = code(bit, Math.max(1, Math.min(65535, probability)));
+    int probability = SQUASH[Math.max(0, Math.min(4095, (sum >> 15) + 2048))];
+    int result = code(bit, probability);
 
-    double error = (result - p1) * LEARNING_RATE;
+    int error = (result << 16) - probability;
     int target = result == 1 ? (1 << 22) - 1 : 0;
     for (int i = 0; i < count; i++) {
-      weights[w + i] += error * inputs[i];
-      fieldWeights[u + i] += error * inputs[i];
-      int slot = slots[contexts[i]];
-      int used = slot & 1023;
-      int p = slot >>> 10;
-      p += (int) ((long) (target - p) * RATE[used] >> 16);
+      int change = inputs[i] * error + 0x4000 >> 15;
+      weights[w + i] += change;
+      fieldWeights[u + i] += change;
+      int used = states[i] & 1023;
+      int p = states[i] >>> 10;
+      p += (target - p >> 7) * RATE[used] >> 9;
       slots[contexts[i]] = p << 10 | (used < COUNT_LIMIT ? used + 1 : used);
     }
     count = 0;

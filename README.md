@@ -436,16 +436,16 @@ A downloaded file can open in its program by itself, see
 
 ## Wire Format
 
-For slow lines, Suramadu has its own binary format between server and browser. It replaces Protobuf with deflate, and `?wire=true` in the address of the page switches it on. It predicts each value from what the connection has seen before (the same sequence of drawing operations, the same column, the value before) and writes only what it couldn't predict, with an adaptive arithmetic coder. Typical office applications need 14–22% of the former bytes.
+For slow lines, Suramadu has its own binary format between server and browser. It replaces Protobuf with deflate, and `?wire=true` in the address of the page switches it on. It predicts each value from what the connection has seen before (the same sequence of drawing operations, the same column, the value before) and writes only what it couldn't predict, with an adaptive arithmetic coder. Typical office applications need 16–23% of the former bytes.
 
 - Applications don't notice it. Towards the application, for session recordings and for the mirror view, messages stay Protobuf.
 - Every connection starts with an empty memory, so a reconnect can't get out of step. A checksum in each message detects any difference; the browser then connects again with Protobuf.
-- It saves traffic and costs computing time: about 0.2 ms for a typical frame in the browser, 2 ms for a large one. On a fast line Protobuf stays slightly faster, so it is the default.
+- It saves traffic and costs computing time: on average about 0.3 ms per frame in the browser. On a fast line Protobuf stays slightly faster, so it is the default.
 - An animation or a stream of large pictures would take too long to predict. Such messages are sent as deflated Protobuf until it gets quieter, see `WireBudget`.
 - It needs about 2 MB per session on the server and WebAssembly in the browser. An embedding page with a Content Security Policy has to allow `'wasm-unsafe-eval'`, otherwise Protobuf is used.
 - The session summary in the log shows `format=wire` or `format=protobuf`.
 
-**For developers:** the format exists in `org.webswing.server.api.services.websocket.wire` (Java), in `javascript/wire` (TypeScript) and, for reading in the browser, in `src/main/assembly/wire-decoder.ts` (AssemblyScript, compiled by `npm run wire-wasm`). All must calculate exactly the same. Always change all of them. `WireGoldenTest` and `npm run wire-test` compare them with a recorded session and are part of the build. The message definitions are generated from the `.proto` files by `npm run wire-schema`.
+**For developers:** `org.webswing.server.api.services.websocket.wire` (Java) is the server's half. The browser's half is `src/main/assembly/wire-model.ts` (AssemblyScript, compiled to WebAssembly by `npm run wire-wasm`) for the calculations and `javascript/wire` (TypeScript) for the messages. Both halves must calculate exactly the same, so always change them together. `WireGoldenTest` and `npm run wire-test` compare them with a recorded session and are part of the build. The message definitions are generated from the `.proto` files by `npm run wire-schema`.
 
 ## Fonts
 
