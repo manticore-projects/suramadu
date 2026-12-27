@@ -28,6 +28,7 @@ public class CwmPaintDispatcher extends AbstractPaintDispatcher {
 
 
   public CwmPaintDispatcher() {
+    super(1);
     Runnable readyToReceiveMonitor = () -> {
       try {
         isClientReadyToReceiveOrResetAfterTimedOut();

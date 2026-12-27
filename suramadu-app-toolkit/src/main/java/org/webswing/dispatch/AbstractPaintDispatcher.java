@@ -50,7 +50,8 @@ public abstract class AbstractPaintDispatcher implements PaintDispatcher {
   private volatile Map<String, Set<Rectangle>> areasToUpdate = new HashMap<>();
   private volatile FocusEventMsgOut focusEvent;
   private volatile AccessibilityMsgOut accessible;
-  private final AtomicBoolean clientReadyToReceive = new AtomicBoolean(true);
+  /** Guarded by webPaintLock. */
+  private final FramesInFlight framesInFlight;
   /**
    * Pending DirectDraw constant-cache reset. The cache (LRU + id allocator) is not thread-safe and
    * is only ever used by the paint sender thread while it encodes a frame; resetting it from any
@@ -91,7 +92,10 @@ public abstract class AbstractPaintDispatcher implements PaintDispatcher {
       new WeakHashMap<>();
   private SecondaryLoop clipboardDialogLoop;
 
-  public AbstractPaintDispatcher() {
+  /** @param maxFramesInFlight 1 to wait until the browser has drawn a frame before the next one */
+  public AbstractPaintDispatcher(int maxFramesInFlight) {
+    framesInFlight = new FramesInFlight(maxFramesInFlight,
+        Integer.getInteger(Constants.DRAW_DELAY_MS, Constants.DRAW_DELAY_MS_DEFAULT));
     Runnable audioCheckerTask = () -> {
       try {
         synchronized (registeredAudioClips) {
@@ -125,7 +129,20 @@ public abstract class AbstractPaintDispatcher implements PaintDispatcher {
             + (System.currentTimeMillis() - ackStallSince) / 1000 + " s without paint ack");
         ackStallSince = 0;
       }
-      clientReadyToReceive.set(true);
+      framesInFlight.acknowledged();
+    }
+  }
+
+  @Override
+  public void frameDrawn(String sendTimestamp, String renderingTime) {
+    try {
+      long sentAt = Long.parseLong(sendTimestamp);
+      long drawing = Long.parseLong(renderingTime);
+      synchronized (webPaintLock) {
+        framesInFlight.drawn(sentAt, drawing, System.currentTimeMillis());
+      }
+    } catch (NumberFormatException e) {
+      AppLogger.debug("paintDispatcher: unknown timestamp " + sendTimestamp + " " + renderingTime);
     }
   }
 
@@ -139,6 +156,9 @@ public abstract class AbstractPaintDispatcher implements PaintDispatcher {
 
   public void notifyScreenSizeChanged(int oldWidht, int oldHeight, int screenWidth,
       int screenHeight) {
+    synchronized (webPaintLock) {
+      framesInFlight.reset(); // a browser that connects again doesn't know the last frames
+    }
     clientReadyToReceive();
     Util.resetWindowsPosition(oldWidht, oldHeight); // in case windows moved out of screen by
                                                     // resizing screen.
@@ -630,7 +650,7 @@ public abstract class AbstractPaintDispatcher implements PaintDispatcher {
       // Start of a sender cycle: the previous cycle's encode has finished and this cycle's
       // extraction/encode has not started - the only point where a cache reset is safe.
       applyPendingDirectDrawCacheReset();
-      if (!clientReadyToReceive.get()) {
+      if (framesInFlight.isFull()) {
         if (System.currentTimeMillis() - lastReadyStateTime > ackTimeout) {
           if (ackStallSince == 0) {
             ackStallSince = lastReadyStateTime;
@@ -648,6 +668,7 @@ public abstract class AbstractPaintDispatcher implements PaintDispatcher {
           // several MB) to exactly the client that was already too slow, which pushed the next
           // ack past the timeout again: a feedback loop that collapsed slow sessions to <1 fps.
           // Genuine client-state loss (reconnect, reload) resets via notifyWindowRepaintAll().
+          framesInFlight.reset();
           reenablingAfterAckTimeout = true;
           try {
             clientReadyToReceive();
@@ -667,13 +688,13 @@ public abstract class AbstractPaintDispatcher implements PaintDispatcher {
 
   protected boolean isClientReadyToReceive() {
     synchronized (webPaintLock) {
-      return clientReadyToReceive.get();
+      return !framesInFlight.isFull();
     }
   }
 
   protected void setClientNotReady() {
     synchronized (webPaintLock) {
-      clientReadyToReceive.set(false);
+      framesInFlight.sent(System.currentTimeMillis());
     }
   }
 

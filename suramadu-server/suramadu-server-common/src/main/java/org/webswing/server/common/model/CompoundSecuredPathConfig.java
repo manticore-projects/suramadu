@@ -9,7 +9,8 @@ import org.webswing.server.common.model.meta.ConfigType;
 @ConfigFieldOrder({"enabled", "path", "name", "homeDir", "webFolder", "restrictedResources",
     "langFolder", "icon", "security", "allowedCorsOrigins", /*"adminConsoleUrl",*/
     "uploadMaxSize", "maxClients", "sessionMode", "monitorEdtEnabled", "loadingAnimationDelay",
-    "allowStealSession", "autoLogout", "goodbyeUrl", "allowStatisticsLogging", "swingConfig"})
+    "allowStealSession", "autoLogout", "goodbyeUrl", "allowStatisticsLogging", "wireFormat",
+    "swingConfig"})
 public interface CompoundSecuredPathConfig extends SecuredPathConfig {
 
   @ConfigField(label = "Application")

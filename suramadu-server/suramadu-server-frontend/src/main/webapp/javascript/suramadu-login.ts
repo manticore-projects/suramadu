@@ -52,6 +52,7 @@ export class LoginModule extends ModuleDef<typeof loginInjectable, ILoginService
         this.util.webswingLogin(this.api.cfg.connectionUrl, dialogContent, loginData, (_, request) => {
         	localStorage.setItem("webswingLogin", Date.now().toString());
             this.user = request.getResponseHeader('webswingUsername');
+            this.api.cfg.wireFormat = request.getResponseHeader('X-Suramadu-Wire') !== 'false';
             if (successCallback != null) {
                 successCallback();
             }

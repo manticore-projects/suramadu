@@ -11,7 +11,7 @@ import java.util.*;
     "langFolder", "icon", "security", "allowedCorsOrigins", "adminConsoleUrl", "uploadMaxSize",
     "maxClients", "sessionMode", "monitorEdtEnabled", "recordingConsentRequired",
     "mirroringConsentRequired", "loadingAnimationDelay", "allowStealSession", "autoLogout",
-    "goodbyeUrl", "dataStore"})
+    "goodbyeUrl", "dataStore", "wireFormat"})
 public interface SecuredPathConfig extends Config {
 
   public enum SessionMode {
@@ -22,6 +22,11 @@ public interface SecuredPathConfig extends Config {
       description = "If true, application will be started automatically, when server starts.")
   @ConfigFieldDefaultValueBoolean(true)
   public boolean isEnabled();
+
+  @ConfigField(label = "Wire Format",
+      description = "Send the drawing to the browser in Suramadu's own format, which needs about a quarter of the traffic of compressed Protobuf. If disabled, or if the browser does not allow WebAssembly, Protobuf is used.")
+  @ConfigFieldDefaultValueBoolean(true)
+  public boolean isWireFormat();
 
   @ConfigField(label = "Context Path",
       description = "Url context path where the application will be deployed.")

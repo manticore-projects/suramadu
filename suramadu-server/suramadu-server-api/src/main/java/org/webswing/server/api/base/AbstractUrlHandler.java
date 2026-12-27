@@ -156,7 +156,8 @@ public abstract class AbstractUrlHandler implements UrlHandler, SecurableService
       res.setHeader("Access-Control-Allow-Credentials", "true");
       res.setHeader("Access-Control-Expose-Headers",
           Constants.HTTP_ATTR_ARGS + ", " + Constants.HTTP_ATTR_RECORDING_FLAG
-              + ", X-Cache-Date, X-Atmosphere-tracking-id, X-Requested-With");
+              + ", X-Cache-Date, X-Atmosphere-tracking-id, X-Requested-With, "
+              + Constants.HTTP_HEADER_WIRE_FORMAT);
       // Indicate that the response varies by Origin so caches don't
       // serve one origin's CORS headers to another origin.
       res.setHeader("Vary", "Origin");

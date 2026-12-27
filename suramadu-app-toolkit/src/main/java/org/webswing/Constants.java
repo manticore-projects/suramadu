@@ -198,6 +198,10 @@ public interface Constants {
   int SWING_SCREEN_HEIGHT_MIN = 300;
   String SWING_SCREEN_VALIDATION_DISABLED = "webswing.disableWindowPositionValidation";
   String PAINT_ACK_TIMEOUT = "webswing.paintAckTimeout";
+  String MAX_FRAMES_IN_FLIGHT = "webswing.maxFramesInFlight";
+  int MAX_FRAMES_IN_FLIGHT_DEFAULT = 8;
+  String DRAW_DELAY_MS = "webswing.drawDelayMs";
+  int DRAW_DELAY_MS_DEFAULT = 33;
 
 
 
@@ -214,6 +218,7 @@ public interface Constants {
 
   // http request header names
   String HTTP_ATTR_RECORDING_FLAG = "X-suramadu-recording";
+  String HTTP_HEADER_WIRE_FORMAT = "X-Suramadu-Wire";
   String HTTP_ATTR_ARGS = "X-suramadu-args";
   String HTTP_ATTR_DEBUG_PORT = "X-suramadu-debugPort";
   String HTTP_ATTR_TOKEN = "X-suramadu-token";

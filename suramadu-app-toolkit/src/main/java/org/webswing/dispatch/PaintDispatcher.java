@@ -24,6 +24,12 @@ public interface PaintDispatcher {
 
   void clientReadyToReceive(); // paint ack received from JS
 
+  /**
+   * @param sendTimestamp of the frame that the browser has drawn
+   * @param renderingTime milliseconds since it had received the frame
+   */
+  void frameDrawn(String sendTimestamp, String renderingTime);
+
   RepaintManager getDefaultRepaintManager();
 
   void notifyWindowAreaRepainted(String guid, Rectangle repaintedArea); // area has been repainted

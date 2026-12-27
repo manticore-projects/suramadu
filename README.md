@@ -48,6 +48,66 @@ The complete corresponding source for every released version is in this reposito
 
 ## What's New
 
+### A Quarter of the Traffic, Twice the Frames (27.6)
+
+**Swing over a distant line now feels like Swing.** Suramadu speaks its own language to the browser,
+built for one job: drawing Swing applications. And it no longer waits for each picture to arrive
+before it sends the next.
+
+<p align="center">
+  <img src="wire-benchmark.svg" alt="Thailand to Germany: 176 KB before, 53 KB now; 185 frames before, 429 now" width="840"/>
+</p>
+
+Measured on a real line, not in a laboratory: a server in Germany, a user in Thailand, some 9,000 km
+and 200 ms apart. **70% less traffic and 2.3 times the frames, each one arriving as fast as before.**
+You change nothing for it: no application code, no configuration, no plugin.
+
+**How we got there, in three steps**
+
+| | 1. Google Protobuf | 2. Our own Protobuf | 3. Wire |
+|---|---|---|---|
+| What it is | generated code and Google's library | the same bytes, our own small reader and writer | our own format, predicts instead of repeating |
+| Sent to the browser ¹ | 240 KB | 240 KB | **63 KB** |
+| Received from it ¹ | 17.5 KB | 17.5 KB | **0.6 KB** |
+| Generated Java code | 163,000 lines | **none** | **none** |
+| Writing a frame of 4 KB ² | 0.28 ms | **0.17 ms** | |
+| Reading an input event ² | 0.025 ms | **0.005 ms** | |
+| First messages after a start ² | 266 ms | **75 ms** | |
+
+<sub>¹ The same 48 seconds of work in Firefox, compressed size, fonts cached. ² Computing time in Java for the message format alone, on a small 2.1 GHz server. Steps 1 and 2 produce identical bytes.</sub>
+
+**Smaller attack surface**
+
+- **Google's Protobuf library is gone from the server**, and with it 163,000 lines of generated code
+  and every use of `sun.misc.Unsafe` it brought along. One library less to watch, patch and explain
+  to an auditor.
+- **What replaces it is small enough to read.** It was compared with the original on 32,000 random
+  messages and 184,000 decoding attempts, damaged data included: the same result every time.
+- **Built for hostile input:** every message is limited in size and depth. Wire messages also carry a
+  checksum, and one that doesn't fit ends the connection instead of being guessed at.
+- **In the browser**, the calculations run in WebAssembly, which has no access to the page, the
+  network or the disk.
+
+**Lighter on the network**
+
+- **A quarter of the bytes** for the drawing, 3% for keyboard and mouse. That counts on mobile
+  networks, VPNs and lines that a whole branch has to share.
+- **Fonts travel once.** The browser keeps them, so a returning user doesn't load them again.
+- **An idle session is nearly silent**: about 100 bytes in 22 seconds instead of 11 KB.
+
+**More frames where the line is long**
+
+- **Before:** one frame per round trip. At 200 ms that's five per second at best, however fast the
+  line is.
+- **Now:** as many frames are on their way as fit into the round trip, which leaves room for about 25
+  per second at that distance. Scrolling and dragging run smoothly.
+- **It adapts by itself.** In a local network nothing changes. When a line gets slow, Suramadu holds
+  back instead of showing the user the past.
+
+Details, limits and the off switch: [Wire Format](#wire-format) and
+[Distant Lines](#distant-lines). Try it on your own line with the
+[built-in benchmark](suramadu-benchmark/src/main/resources/org/webswing/benchmark/README.md).
+
 ### File Dialogs, Downloads & a Slimmer Server (27.5)
 
 - **`webswing.isolatedFs` is enforced again.** File dialogs, downloads and deletions stay inside the
@@ -294,10 +354,12 @@ Try the [Online JSQLFormatter running on Suramadu](http://jsqlformatter.manticor
 
 - **Node.js 24 LTS** — migrated from Node 10; Webpack 5, TypeScript 5, Dart Sass
 - **Gradle build system** — fast, incremental builds
-- **All dependencies updated** — Jetty 12, Jackson 3, Log4j2, SLF4J 2.0, Apache Shiro, Protocol Buffers, and more
+- **All dependencies updated** — Jetty 12, Jackson 3, Log4j2, SLF4J 2.0, Apache Shiro, and more
 
 ### Performance
 
+- **Own wire format** *(27.6)* — a quarter of the traffic of compressed Protobuf, see [Wire Format](#wire-format)
+- **Several frames in flight** *(27.6)* — more than twice the frames on distant lines, see [Distant Lines](#distant-lines)
 - **SSE/AVX-optimized PNG encoding** via [zpng-java](https://manticore-projects.com/FPNG-Java/index.html) — hardware-accelerated image compression in the DirectDraw rendering pipeline
 - **Browser-side font rendering** — text is rendered as font names + coordinates instead of server-side glyph bitmaps, reducing WebSocket bandwidth by up to 80%
 - **GZIP/Brotli pre-compression** for all static assets (reducing the JS size from 5 MB to less than 1 MB), GZIP compression for all content (JSON)
@@ -436,16 +498,41 @@ A downloaded file can open in its program by itself, see
 
 ## Wire Format
 
-For slow lines, Suramadu has its own binary format between server and browser. It replaces Protobuf with deflate, and `?wire=true` in the address of the page switches it on. It predicts each value from what the connection has seen before (the same sequence of drawing operations, the same column, the value before) and writes only what it couldn't predict, with an adaptive arithmetic coder. Typical office applications need 16–23% of the former bytes.
+Protobuf describes any data for anybody. Swing applications draw the same things again and again: the next table row, the same button, the same colours a little further down. The wire format uses that. Server and browser remember what the connection has seen, both predict the next value in the same way, and only what couldn't be predicted is sent, with an adaptive arithmetic coder. Typical office applications need 16–23% of the bytes of compressed Protobuf.
 
-- Applications don't notice it. Towards the application, for session recordings and for the mirror view, messages stay Protobuf.
-- Every connection starts with an empty memory, so a reconnect can't get out of step. A checksum in each message detects any difference; the browser then connects again with Protobuf.
-- It saves traffic and costs computing time: on average about 0.3 ms per frame in the browser. On a fast line Protobuf stays slightly faster, so it is the default.
-- An animation or a stream of large pictures would take too long to predict. Such messages are sent as deflated Protobuf until it gets quieter, see `WireBudget`.
-- It needs about 2 MB per session on the server and WebAssembly in the browser. An embedding page with a Content Security Policy has to allow `'wasm-unsafe-eval'`, otherwise Protobuf is used.
-- The session summary in the log shows `format=wire` or `format=protobuf`.
+It is on by default, and applications don't notice it.
+
+**Switch it off** for an application in `suramadu.config`, next to `"enabled"`:
+
+```json
+"wireFormat" : false
+```
+
+For a single page, `?wire=false` or `?wire=true` in the address overrides the setting. The session summary in the log shows `format=wire` or `format=protobuf`.
+
+- **Protobuf takes over by itself** when the browser or an embedding page doesn't allow WebAssembly, or when a message is damaged. An embedding page with a Content Security Policy has to allow `'wasm-unsafe-eval'` to use the wire format.
+- **Reconnects are safe.** Every connection starts with an empty memory, and a checksum in each message detects any difference between the two sides.
+- **It costs some computing time:** on average about 0.3 ms per frame in the browser, and 0.25% of a processor core per active user on the server. In a local network, Protobuf stays about 2 ms faster for the largest 5% of the frames.
+- **It costs memory:** about 7 MB per session on the server, so 350 MB for 50 users. Consider this in `-Xmx` of the server.
+- **Animations and streams of large pictures** would take too long to predict. Such messages are sent as compressed Protobuf until it gets quieter, see `WireBudget`.
+- Towards the application, for session recordings and for the mirror view, messages stay Protobuf.
 
 **For developers:** `org.webswing.server.api.services.websocket.wire` (Java) is the server's half. The browser's half is `src/main/assembly/wire-model.ts` (AssemblyScript, compiled to WebAssembly by `npm run wire-wasm`) for the calculations and `javascript/wire` (TypeScript) for the messages. Both halves must calculate exactly the same, so always change them together. `WireGoldenTest` and `npm run wire-test` compare them with a recorded session and are part of the build. The message definitions are generated from the `.proto` files by `npm run wire-schema`.
+
+## Distant Lines
+
+The browser confirms every frame it has drawn. Suramadu doesn't wait for that any more on a distant line: it measures the round trip and keeps as many frames on their way as fit into it, at most 8. A click or a typed letter still needs one round trip, but everything that moves is smooth.
+
+| Line (simulated, the same 48 seconds of work) | Frames before | Frames now | Slowest 5% before | now |
+|---|---|---|---|---|
+| Local | 435 | 435 | 16 ms | 17 ms |
+| Distant: 206 ms, fast | 183 | **436** | 247 ms | 223 ms |
+| Distant and slow: 200 ms, 1 Mbit/s | 169 | **412** | 287 ms | 239 ms |
+| Near and very slow: 20 ms, 300 kbit/s | 328 | 326 | 107 ms | 119 ms |
+
+- When frames need noticeably longer than the round trip, they are waiting somewhere, and the number is halved. That is why nothing piles up on a slow line or in a slow browser.
+- `-Dwebswing.maxFramesInFlight=1` in the `vmArgs` of the application brings back one frame at a time.
+- With `compositingWinManager` it is always one frame at a time.
 
 ## Fonts
 
@@ -611,7 +698,7 @@ notices the AGPL obliges us to preserve. They are internal identifiers, not prod
   <img src="architecture.svg" alt="Suramadu Architecture" width="800"/>
 </p>
 
-**How it works:** The server intercepts Java2D `Graphics2D` paint operations in the child JVM, serializes them via Protocol Buffers, and streams them over WebSocket to the browser. The browser's JavaScript engine deserializes and replays the draw commands on an HTML5 Canvas. User input (mouse, keyboard) flows back over the same WebSocket.
+**How it works:** The server intercepts Java2D `Graphics2D` paint operations in the child JVM, and streams them over WebSocket to the browser in the [wire format](#wire-format) or as Protocol Buffers. The browser reads and replays the draw commands on an HTML5 Canvas. User input (mouse, keyboard) flows back over the same WebSocket.
 
 ---
 
@@ -621,7 +708,7 @@ notices the AGPL obliges us to preserve. They are internal identifiers, not prod
 |-----------|---------|---------|
 | Jetty | 12.1.+  | Embedded HTTP/WebSocket server |
 | Jackson | 3.+     | JSON serialization |
-| Protocol Buffers | 3.+     | Binary wire format (DirectDraw) |
+| protobuf.js | 7.+     | Protocol Buffers in the browser; the server has its own reader and writer |
 | Apache Shiro | 3.+     | Authentication & authorization |
 | Log4j 2 | 2.+     | Logging framework |
 | SLF4J | 2.+     | Logging facade |

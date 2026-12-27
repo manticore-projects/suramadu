@@ -88,6 +88,8 @@ interface IInstanceContext {
     autoAcceptSaveName: boolean;
     /** Chromium on HTTPS: ask for the target with the native Save As dialog instead of a normal download. */
     directSave: boolean;
+    /** What the configuration of the application says; ?wire=.. in the address overrides it */
+    wireFormat: boolean;
     /** Show a downloaded PDF, image or text file in a new browser tab. */
     openAfterDownload: boolean;
     warnOnClose: boolean;
@@ -172,6 +174,7 @@ export class WebswingInstanceModule extends ModuleDef<typeof webswingInstanceInj
             directClipboard: true,
             autoAcceptSaveName: true,
             directSave: false,
+            wireFormat: true,
             openAfterDownload: false,
             warnOnClose: true
         };

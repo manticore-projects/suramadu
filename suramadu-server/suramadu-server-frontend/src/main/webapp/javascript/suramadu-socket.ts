@@ -375,13 +375,14 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
 
     /**
      * Not for the mirror view and the playback, which have their own endpoints, and not for the
-     * experimental render worker, which decodes Protobuf itself. {@code ?wire=false} in the
-     * address of the page switches it off for a comparison.
+     * experimental render worker, which decodes Protobuf itself. {@code ?wire=false} or
+     * {@code ?wire=true} in the address of the page overrides the setting of the application.
      */
     private isWireEnabled(): boolean {
         const parameters = new URLSearchParams(window.location.search);
         return !this.wireFailed && !this.api.cfg.recordingPlayback && !this.api.cfg.mirror
-            && parameters.get('wire') === 'true' && parameters.get('ddWorker') !== 'true'
+            && (parameters.has('wire') ? parameters.get('wire') !== 'false' : this.api.cfg.wireFormat)
+            && parameters.get('ddWorker') !== 'true'
             && typeof createImageBitmap === 'function';
     }
 

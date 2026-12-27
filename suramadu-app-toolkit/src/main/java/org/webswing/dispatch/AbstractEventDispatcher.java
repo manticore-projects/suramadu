@@ -93,11 +93,16 @@ public abstract class AbstractEventDispatcher implements EventDispatcher {
           msgIn.getEvents().forEach(this::dispatchMessage);
         }
         // The client echoes the frame's sendTimestamp plus its own measured rendering time.
-        // This was previously read and DISCARDED; route it to the benchmark sink when enabled.
-        if (msgIn.getTimestamps() != null && BenchmarkStats.isEnabled()) {
+        if (msgIn.getTimestamps() != null) {
           for (org.webswing.model.common.in.TimestampsMsgIn ts : msgIn.getTimestamps()) {
-            BenchmarkStats.ack(ts.getSendTimestamp(), ts.getStartTimestamp(), ts.getRenderingTime(),
-                ts.getPing());
+            if (ts.getSendTimestamp() != null) {
+              Util.getWebToolkit().getPaintDispatcher().frameDrawn(ts.getSendTimestamp(),
+                  ts.getRenderingTime());
+            }
+            if (BenchmarkStats.isEnabled()) {
+              BenchmarkStats.ack(ts.getSendTimestamp(), ts.getStartTimestamp(),
+                  ts.getRenderingTime(), ts.getPing());
+            }
           }
         }
         if (frame != null) {

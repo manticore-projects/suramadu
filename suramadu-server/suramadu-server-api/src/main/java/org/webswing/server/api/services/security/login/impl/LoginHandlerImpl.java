@@ -2,6 +2,7 @@ package org.webswing.server.api.services.security.login.impl;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.webswing.Constants;
 import org.webswing.server.api.base.AbstractUrlHandler;
 import org.webswing.server.api.base.UrlHandler;
 import org.webswing.server.api.services.security.login.LoginHandler;
@@ -34,12 +35,20 @@ public class LoginHandlerImpl extends AbstractUrlHandler implements LoginHandler
       if ("OPTIONS".equals(req.getMethod())) {
         return true; // cors preflight, don't forward to security module
       }
+      announceFormat(res);
       WebswingSecuritySubject.get().initLoginSession(req);
       login(req, res);
       return true;
     } catch (Exception e) {
       log.error("Failed to process login request. {}", getFullPathMapping(), e);
       throw new WsException("Failed to login", e);
+    }
+  }
+
+  /** The browser asks for a login before it opens the WebSocket, so it knows the format by then. */
+  private void announceFormat(HttpServletResponse res) {
+    if (!getSecurityProvider().getConfig().isWireFormat()) {
+      res.setHeader(Constants.HTTP_HEADER_WIRE_FORMAT, "false");
     }
   }
 

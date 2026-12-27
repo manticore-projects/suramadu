@@ -5,7 +5,7 @@ Usage: compare.py --log <server log> [--runs 3] [--browser <command>] [--fresh] 
 
 Example:
   ./compare.py --log ~/suramadu/logs/webswing.log --browser firefox \\
-      protobuf='http://localhost:8080/benchmark/?args=WORKFLOW' \\
+      protobuf='http://localhost:8080/benchmark/?args=WORKFLOW&wire=false' \\
       wire='http://localhost:8080/benchmark/?args=WORKFLOW&wire=true'
 
 To compare two builds of the server, keep the results in a file and change the WAR in between:
@@ -100,7 +100,9 @@ def check(line, url, aborted):
         sys.exit("The session ended before the benchmark was done:\n" + line)
     if "wire=true" in url and "format=wire" not in line:
         sys.exit("This session did not use the wire format, so there is nothing to compare. "
-                 "Is the server built from the right branch?")
+                 "Does the page allow WebAssembly?")
+    if "wire=false" in url and "format=protobuf" not in line:
+        sys.exit("This session used the wire format, so there is nothing to compare.")
 
 
 def run(options, profile, url):
