@@ -62,8 +62,7 @@ final class WireCodec extends WireModel {
   private static final Message INSTRUCTION = WireSchema.message("DrawInstructionProto");
   private static final Message CONSTANT = WireSchema.message("DrawConstantProto");
   private static final Message FONT = WireSchema.message("FontFaceProto");
-  private static final Message TO_BROWSER =
-      WireSchema.message("ServerToBrowserFrameMsgOutProto");
+  private static final Message TO_BROWSER = WireSchema.message("ServerToBrowserFrameMsgOutProto");
   private static final Message TIMESTAMPS = WireSchema.message("TimestampsMsgInProto");
   private static final int TRANSFORM = CONSTANT.indexOf(4);
 
@@ -276,8 +275,7 @@ final class WireCodec extends WireModel {
 
   private Object bytes(Field field, Object value) throws IOException {
     byte[] bytes = writing ? (byte[]) value : new byte[0];
-    WireImage image =
-        writing && field.role == Role.PICTURE ? WireImage.fromPng(bytes) : null;
+    WireImage image = writing && field.role == Role.PICTURE ? WireImage.fromPng(bytes) : null;
     if (image != null && image.png != null) {
       bytes = image.png;
       image = null;
@@ -325,8 +323,8 @@ final class WireCodec extends WireModel {
     operation = 0;
     operationBefore = 0;
     while (true) {
-      WireNode next = read.size() < instructions.size() ? (WireNode) instructions.get(read.size())
-          : null;
+      WireNode next =
+          read.size() < instructions.size() ? (WireNode) instructions.get(read.size()) : null;
       next = instruction(next);
       if (next == null) {
         break;
@@ -470,8 +468,8 @@ final class WireCodec extends WireModel {
       throw new IOException("Damaged message");
     }
     for (int i = count; i > 0; i--) {
-      WireNode constant = constant(writing ? (WireNode) constants.get(constantsDone) : null,
-          i == 1 ? usedBy : 0);
+      WireNode constant =
+          constant(writing ? (WireNode) constants.get(constantsDone) : null, i == 1 ? usedBy : 0);
       if (!writing) {
         constants.add(constant);
       }
@@ -482,8 +480,7 @@ final class WireCodec extends WireModel {
   private WireNode constant(WireNode source, int usedBy) throws IOException {
     WireNode node = writing ? source : new WireNode(CONSTANT);
     Object[] values = node.values;
-    int id = newestConstant + 1
-        + value(CONSTANT_ID, asInt(values[0]) - newestConstant - 1, NUMBER);
+    int id = newestConstant + 1 + value(CONSTANT_ID, asInt(values[0]) - newestConstant - 1, NUMBER);
     values[0] = id;
     newestConstant = id;
     int type = 0;

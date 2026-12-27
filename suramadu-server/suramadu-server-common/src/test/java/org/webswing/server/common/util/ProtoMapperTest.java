@@ -144,8 +144,8 @@ class ProtoMapperTest {
       frame.setHandshake(new ConnectionHandshakeMsgIn());
       frame.getHandshake().setViewId("x".repeat(length));
       byte[] bytes = mapper.encodeProto(frame);
-      assertEquals(length, mapper.decodeProto(bytes, BrowserToServerFrameMsgIn.class)
-          .getHandshake().getViewId().length());
+      assertEquals(length, mapper.decodeProto(bytes, BrowserToServerFrameMsgIn.class).getHandshake()
+          .getViewId().length());
     }
   }
 
@@ -157,7 +157,8 @@ class ProtoMapperTest {
   @Test
   void unknownFieldsAreSkipped() throws IOException {
     // field 100 as number, 8 bytes, bytes and 4 bytes, then appFrameMsgIn
-    byte[] bytes = HexFormat.of().parseHex("a00605a1060102030405060708a20602ffffa506010203040a0107");
+    byte[] bytes =
+        HexFormat.of().parseHex("a00605a1060102030405060708a20602ffffa506010203040a0107");
     assertArrayEquals(new byte[] {7},
         mapper.decodeProto(bytes, BrowserToServerFrameMsgIn.class).getAppFrameMsgIn());
   }
@@ -166,8 +167,8 @@ class ProtoMapperTest {
   @ValueSource(strings = {"0a", "0a05", "0a0501", "0affffffff0f", "0affffffffffffffffff01",
       "0affffffffffffffffffff01", "00", "03", "1a0220", "a106"})
   void damagedMessageIsRefused(String hex) {
-    assertThrows(IOException.class, () -> mapper.decodeProto(HexFormat.of().parseHex(hex),
-        BrowserToServerFrameMsgIn.class));
+    assertThrows(IOException.class,
+        () -> mapper.decodeProto(HexFormat.of().parseHex(hex), BrowserToServerFrameMsgIn.class));
   }
 
   @Test
@@ -190,6 +191,7 @@ class ProtoMapperTest {
     assertThrows(IOException.class, () -> app.encodeProto(new FileDialogEventMsgOut()));
   }
 
-  private static final String GOLDEN = "0a030102031221120b4772c3bcc39f6520e282ac20ffffffff0f28b8083800400070007800800100"
-      + "1a0320ac022202080322020804";
+  private static final String GOLDEN =
+      "0a030102031221120b4772c3bcc39f6520e282ac20ffffffff0f28b8083800400070007800800100"
+          + "1a0320ac022202080322020804";
 }

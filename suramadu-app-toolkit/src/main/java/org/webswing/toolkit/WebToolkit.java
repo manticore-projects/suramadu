@@ -402,8 +402,8 @@ public abstract class WebToolkit extends SunToolkit implements WebswingApiProvid
   }
 
   /**
-   * The browser has these fonts already. While the session is mirrored or recorded, the frames
-   * also go to somebody who doesn't, so fonts are sent completely.
+   * The browser has these fonts already. While the session is mirrored or recorded, the frames also
+   * go to somebody who doesn't, so fonts are sent completely.
    */
   public void setCachedFonts(Collection<String> hashes) {
     if (!Util.isDD()) {

@@ -6,8 +6,7 @@ import org.webswing.directdraw.proto.MessageWriter;
 
 import java.awt.geom.RoundRectangle2D;
 
-public class RoundRectangleConst
-    extends MutableDrawConstantHolder<RoundRectangle2D> {
+public class RoundRectangleConst extends MutableDrawConstantHolder<RoundRectangle2D> {
 
   public RoundRectangleConst(DirectDraw context, RoundRectangle2D value) {
     super(context, value);

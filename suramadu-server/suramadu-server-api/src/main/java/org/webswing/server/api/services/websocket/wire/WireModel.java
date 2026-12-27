@@ -136,7 +136,8 @@ class WireModel extends WireCoder {
 
     // the same sequence of values earlier in this connection
     int longIndex = hash(longHash, field) >>> 7 & tableMask;
-    int shortIndex = hash(hash(previous1, previous2, previous3), previous4, field) >>> 7 & tableMask;
+    int shortIndex =
+        hash(hash(previous1, previous2, previous3), previous4, field) >>> 7 & tableMask;
     if (matchLength < MIN_MATCH) {
       int p = longSequence[longIndex];
       if (p > 0 && historyField[p] == field && p != match) {
@@ -300,8 +301,8 @@ class WireModel extends WireCoder {
   private int surprisingFloat(int field, int value, int before, int context, int fieldHistory)
       throws IOException {
     float a = Float.intBitsToFloat(value);
-    int form = !writing ? 0 : isFraction(a, 1) ? 0 : isFraction(a, 64) ? 1
-        : isFraction(a, 1000) ? 3 : 2;
+    int form =
+        !writing ? 0 : isFraction(a, 1) ? 0 : isFraction(a, 64) ? 1 : isFraction(a, 1000) ? 3 : 2;
     context(hash(field, 9001));
     context(hash(field, fieldHistory & 63, 9002));
     if (bit(form == 0 ? 1 : 0, 30) == 1) {
@@ -471,6 +472,7 @@ class WireModel extends WireCoder {
   final int attachedBytes() {
     return attachedBytes;
   }
+
   private int receivedEnd;
 
   final byte[] finish() {
@@ -597,8 +599,8 @@ class WireModel extends WireCoder {
     if (textMatchLength == 0) {
       textMatch = textTable[entry];
       if (textMatch > 0) {
-        while (textMatchLength < MAX_TEXT_MATCH && textAt(textMatch - 1 - textMatchLength) == textAt(
-            textEnd - 1 - textMatchLength)) {
+        while (textMatchLength < MAX_TEXT_MATCH
+            && textAt(textMatch - 1 - textMatchLength) == textAt(textEnd - 1 - textMatchLength)) {
           textMatchLength++;
         }
       }
@@ -637,8 +639,8 @@ class WireModel extends WireCoder {
   }
 
   private static int kindOf(int c) {
-    return c >= '0' && c <= '9' ? 1 : c == ',' || c == '.' || c == '-' || c == ' ' ? 2
-        : c == 0 ? 0 : 3;
+    return c >= '0' && c <= '9' ? 1
+        : c == ',' || c == '.' || c == '-' || c == ' ' ? 2 : c == 0 ? 0 : 3;
   }
 
   // ─── Pictures ───────────────────────────────────────────────────────
@@ -727,8 +729,8 @@ class WireModel extends WireCoder {
       }
       int expected = expectedPixel(pixels, old, width, i);
       int same = (west == north ? 1 : 0) | (north == northWest ? 2 : 0)
-          | (north == northEast ? 4 : 0) | (west == northWest ? 8 : 0)
-          | (earlier == north ? 16 : 0) | (earlier == west ? 32 : 0);
+          | (north == northEast ? 4 : 0) | (west == northWest ? 8 : 0) | (earlier == north ? 16 : 0)
+          | (earlier == west ? 32 : 0);
       guessCount = 0;
       guess(expected, 0);
       guess(west, 1);

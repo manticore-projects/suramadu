@@ -831,8 +831,8 @@ public class WebswingApiImpl implements WebswingApi {
         ClassLoader.getSystemClassLoader(), WebswingApiImpl.class.getClassLoader()};
     for (ClassLoader loader : loaders) {
       try {
-        m = Class.forName(WEB_FONT_REGISTRY, true, loader).getMethod("register",
-            byte[].class, byte[].class);
+        m = Class.forName(WEB_FONT_REGISTRY, true, loader).getMethod("register", byte[].class,
+            byte[].class);
         webFontRegister = m;
         AppLogger.info("Web font registry resolved in " + m.getDeclaringClass().getClassLoader());
         return m;

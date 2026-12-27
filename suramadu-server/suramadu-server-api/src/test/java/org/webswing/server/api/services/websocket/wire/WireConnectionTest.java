@@ -66,25 +66,26 @@ class WireConnectionTest {
         "\0", longText, "", "a")) {
       WireNode paste = node("BrowserToServerFrameMsgInProto", "appFrameMsgIn",
           node("AppFrameMsgInProto", "paste", node("PasteEventMsgInProto", "text", text)));
-      assertArrayEquals(paste.toProtobuf(), server.read(browserWriter.write(List.of(paste))).get(0));
+      assertArrayEquals(paste.toProtobuf(),
+          server.read(browserWriter.write(List.of(paste))).get(0));
     }
   }
 
   @Test
   void timestampsStayOnTheServer() throws IOException {
     WireConnection server = new WireConnection();
-    WireNode frame = node("ServerToBrowserFrameMsgOutProto", "appFrameMsgOut",
-        node("AppFrameMsgOutProto", "startTimestamp", "1700000000001", "sendTimestamp",
-            "1700000000002"));
+    WireNode frame =
+        node("ServerToBrowserFrameMsgOutProto", "appFrameMsgOut", node("AppFrameMsgOutProto",
+            "startTimestamp", "1700000000001", "sendTimestamp", "1700000000002"));
     byte[] first = server.write(frame.toProtobuf());
     WireNode received = (WireNode) browserReader.read(first).get(0).get("appFrameMsgOut");
     assertEquals("#1", received.get("sendTimestamp"));
 
-    WireNode answer = node("BrowserToServerFrameMsgInProto", "timestamps",
-        List.of(node("TimestampsMsgInProto", "startTimestamp", "#", "sendTimestamp", "#1",
-            "renderingTime", "7")));
-    WireNode message = WireNode.parse(answer.message,
-        server.read(browserWriter.write(List.of(answer))).get(0));
+    WireNode answer =
+        node("BrowserToServerFrameMsgInProto", "timestamps", List.of(node("TimestampsMsgInProto",
+            "startTimestamp", "#", "sendTimestamp", "#1", "renderingTime", "7")));
+    WireNode message =
+        WireNode.parse(answer.message, server.read(browserWriter.write(List.of(answer))).get(0));
     WireNode read = (WireNode) WireNode.list(message.get("timestamps")).get(0);
     assertEquals("1700000000001", read.get("startTimestamp"));
     assertEquals("1700000000002", read.get("sendTimestamp"));
@@ -115,20 +116,20 @@ class WireConnectionTest {
   /** Points nobody can guess. */
   private static byte[] frame(Random random, int points) {
     List<Object> values = random.ints(points).boxed().map(Object.class::cast).toList();
-    WireNode constant = node("DrawConstantProto", "id", 1, "points",
-        node("PointsProto", "points", values));
+    WireNode constant =
+        node("DrawConstantProto", "id", 1, "points", node("PointsProto", "points", values));
     WireNode instruction = node("DrawInstructionProto", "inst", 5, "args", List.of(1));
     WireNode image = node("WebImageProto", "width", 1, "height", 1, "instructions",
         List.of(instruction), "constants", List.of(constant));
     WireNode window = node("WindowMsgOutProto", "id", "1", "directDraw", image);
     return node("ServerToBrowserFrameMsgOutProto", "appFrameMsgOut",
         node("AppFrameMsgOutProto", "windows", List.of(window), "startTimestamp", "1700000000001",
-            "sendTimestamp", "1700000000002")).toProtobuf();
+            "sendTimestamp", "1700000000002"))
+        .toProtobuf();
   }
 
   private static byte[] withoutTime(byte[] frame) throws IOException {
-    WireNode message =
-        WireNode.parse(WireSchema.message("ServerToBrowserFrameMsgOutProto"), frame);
+    WireNode message = WireNode.parse(WireSchema.message("ServerToBrowserFrameMsgOutProto"), frame);
     WireNode content = (WireNode) message.get("appFrameMsgOut");
     content.set("startTimestamp", null);
     content.set("sendTimestamp", null);

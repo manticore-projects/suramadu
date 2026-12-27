@@ -34,8 +34,7 @@ final class WireImage {
     image.width = in.getInt(16);
     image.height = in.getInt(20);
     image.channels = png[25] == 6 ? 4 : 3;
-    if (image.width <= 0 || image.height <= 0
-        || (long) image.width * image.height > MAX_PIXELS) {
+    if (image.width <= 0 || image.height <= 0 || (long) image.width * image.height > MAX_PIXELS) {
       return null;
     }
     byte[] rows = new byte[(image.width * image.channels + 1) * image.height];

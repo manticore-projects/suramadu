@@ -100,9 +100,9 @@ final class WireSchema {
           case "points" -> Role.POINTS;
           case "startTimestamp" -> Role.START_TIMESTAMP;
           case "sendTimestamp" -> Role.SEND_TIMESTAMP;
-          case "data" -> message.name.equals("ImageProto") || message.name.equals("GlyphProto")
-              ? Role.PICTURE
-              : Role.NONE;
+          case "data" ->
+            message.name.equals("ImageProto") || message.name.equals("GlyphProto") ? Role.PICTURE
+                : Role.NONE;
           default -> Role.NONE;
         };
         message.fields[i] = field;
