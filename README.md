@@ -48,7 +48,7 @@ The complete corresponding source for every released version is in this reposito
 
 ## What's New
 
-### A Quarter of the Traffic, Twice the Frames (27.6, coming in January 2027)
+### Preview 27.6: A Quarter of the Traffic, Twice the Frames (coming in January 2027)
 
 **Swing over a distant line now feels like Swing.** Suramadu speaks its own language to the browser,
 built for one job: drawing Swing applications. And it no longer waits for each picture to arrive
