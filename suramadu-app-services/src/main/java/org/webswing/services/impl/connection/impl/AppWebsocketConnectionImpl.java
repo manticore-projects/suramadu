@@ -8,11 +8,10 @@ import org.webswing.model.app.out.AppToServerFrameMsgOut;
 import org.webswing.model.appframe.in.AppFrameMsgIn;
 import org.webswing.model.common.in.RecordingStatusEnum;
 import org.webswing.server.common.util.JwtUtil;
+import org.webswing.server.common.util.ProtoMapper;
 import org.webswing.services.impl.connection.ServerConnection;
 import org.webswing.toolkit.util.Util;
 import org.webswing.util.AppLogger;
-import org.webswing.util.ClassLoaderUtil;
-import org.webswing.util.ProtoMapper;
 
 import java.io.IOException;
 import java.net.URI;
@@ -42,7 +41,7 @@ public class AppWebsocketConnectionImpl implements ServerConnection {
       messageTimeout > 0 ? messageTimeout : 30000L);
 
   private ProtoMapper protoMapper = new ProtoMapper(ProtoMapper.PROTO_PACKAGE_SERVER_APP_FRAME,
-      ProtoMapper.PROTO_PACKAGE_SERVER_APP_FRAME, ClassLoaderUtil.getServiceClassLoader());
+      ProtoMapper.PROTO_PACKAGE_SERVER_APP_FRAME);
 
   private String serverUrl;
   private MessageListener messageListener;

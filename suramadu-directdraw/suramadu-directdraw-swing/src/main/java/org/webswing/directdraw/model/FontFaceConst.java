@@ -1,8 +1,7 @@
 package org.webswing.directdraw.model;
 
-import com.google.protobuf.ByteString;
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.FontFaceProto;
+import org.webswing.directdraw.proto.MessageWriter;
 import org.webswing.directdraw.util.DirectDrawUtils;
 import org.webswing.directdraw.util.FontData;
 
@@ -15,31 +14,34 @@ public class FontFaceConst extends ImmutableDrawConstantHolder<Font> {
   }
 
   @Override
-  public String getFieldName() {
-    return "fontFace";
+  public int getFieldNumber() {
+    return 0;
   }
 
   @Override
-  public FontFaceProto toMessage() {
-    FontFaceProto.Builder ffb = FontFaceProto.newBuilder();
+  public byte[] toMessage() {
     String fileName = getContext().getServices().getFileForFont(getValue());
-    ffb.setName(DirectDrawUtils.fontNameFromFile(fileName, getValue()));
-    ffb.setFont(ByteString.EMPTY);
+    byte[] font = new byte[0];
     String hash = FontData.knownHash(fileName);
     try {
       if (!getContext().isFontCached(hash)) {
         FontData data = FontData.load(fileName);
         hash = data.hash();
         if (!getContext().isFontCached(hash)) {
-          ffb.setFont(ByteString.copyFrom(data.bytes()));
+          font = data.bytes();
         }
       }
-      ffb.setHash(hash);
     } catch (Exception e) {
       e.printStackTrace();
+      hash = null;
     }
-    FontFaceProto fontface = ffb.build();
-    return fontface;
+    MessageWriter model = new MessageWriter(font.length + 128);
+    model.bytes(1, utf8(DirectDrawUtils.fontNameFromFile(fileName, getValue())));
+    model.bytes(2, font);
+    if (hash != null) {
+      model.bytes(4, utf8(hash));
+    }
+    return model.toByteArray();
   }
 
 }

@@ -13,7 +13,7 @@ allprojects {
     apply plugin: org.cyclonedx.gradle.CyclonedxPlugin
 
     // Only what is shipped: without this, compile time, test and static analysis tools
-    // (JUnit, SpotBugs, PMD, protoc ..) are listed as components of the product.
+    // (JUnit, SpotBugs, PMD ..) are listed as components of the product.
     tasks.withType(org.cyclonedx.gradle.CyclonedxDirectTask).configureEach {
         includeConfigs = ['runtimeClasspath']
     }

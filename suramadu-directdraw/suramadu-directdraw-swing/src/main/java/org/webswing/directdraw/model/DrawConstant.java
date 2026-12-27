@@ -3,6 +3,7 @@ package org.webswing.directdraw.model;
 import org.webswing.directdraw.DirectDraw;
 
 import java.lang.ref.WeakReference;
+import java.nio.charset.StandardCharsets;
 import java.util.WeakHashMap;
 
 public abstract class DrawConstant<T> {
@@ -31,9 +32,15 @@ public abstract class DrawConstant<T> {
 
   public abstract T getValue();
 
-  public abstract String getFieldName();
+  /** Field of {@code DrawConstantProto} for this kind of constant, 0 if there is none. */
+  public abstract int getFieldNumber();
 
-  public abstract Object toMessage();
+  /** The encoded value: a message of {@code directdraw.proto}, or UTF-8 for a string. */
+  public abstract byte[] toMessage();
+
+  static byte[] utf8(String text) {
+    return text.getBytes(StandardCharsets.UTF_8);
+  }
 
   @Override
   public abstract int hashCode();
@@ -79,12 +86,12 @@ public abstract class DrawConstant<T> {
     }
 
     @Override
-    public String getFieldName() {
-      return null;
+    public int getFieldNumber() {
+      return 0;
     }
 
     @Override
-    public Object toMessage() {
+    public byte[] toMessage() {
       throw new UnsupportedOperationException();
     }
 

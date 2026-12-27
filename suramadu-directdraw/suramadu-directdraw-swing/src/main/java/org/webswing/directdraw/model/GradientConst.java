@@ -1,12 +1,11 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.CyclicMethodProto;
-import org.webswing.directdraw.proto.Directdraw.LinearGradientProto;
 import org.webswing.directdraw.util.DirectDrawUtils;
 
+import java.awt.Color;
 import java.awt.GradientPaint;
-import java.awt.geom.Point2D;
+import java.awt.MultipleGradientPaint.CycleMethod;
 
 public class GradientConst extends ImmutableDrawConstantHolder<GradientPaint> {
 
@@ -15,25 +14,15 @@ public class GradientConst extends ImmutableDrawConstantHolder<GradientPaint> {
   }
 
   @Override
-  public String getFieldName() {
-    return "linearGrad";
+  public int getFieldNumber() {
+    return 8;
   }
 
   @Override
-  public LinearGradientProto toMessage() {
-    LinearGradientProto.Builder model = LinearGradientProto.newBuilder();
-    Point2D start = value.getPoint1();
-    Point2D end = value.getPoint2();
-    model.setXStart((int) start.getX());
-    model.setYStart((int) start.getY());
-    model.setXEnd((int) end.getX());
-    model.setYEnd((int) end.getY());
-    model.addColors(ColorConst.toRGBA(value.getColor1()));
-    model.addColors(ColorConst.toRGBA(value.getColor2()));
-    model.addFractions(0f);
-    model.addFractions(1f);
-    model.setRepeat(value.isCyclic() ? CyclicMethodProto.REPEAT : CyclicMethodProto.NO_CYCLE);
-    return model.build();
+  public byte[] toMessage() {
+    return LinearGradientConst.toMessage(value.getPoint1(), value.getPoint2(),
+        new Color[] {value.getColor1(), value.getColor2()}, new float[] {0f, 1f},
+        value.isCyclic() ? CycleMethod.REPEAT : CycleMethod.NO_CYCLE);
   }
 
   @Override

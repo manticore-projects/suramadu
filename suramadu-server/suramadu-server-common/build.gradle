@@ -1,5 +1,3 @@
-apply plugin: 'suramadu.protobuf-conventions'
-
 dependencies {
     implementation "org.bitbucket.b_c:jose4j:${jose4jVersion}"
     api(project(':suramadu-app-toolkit')) {
@@ -8,10 +6,13 @@ dependencies {
         exclude group: 'org.webswing', module: 'modpatch-java-desktop'
     }
 
-    implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
     implementation "tools.jackson.core:jackson-databind:${jacksonVersion}"
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"
     implementation 'com.manticore-projects.tools:zpng-java:+'
 }
 
-createRegenerateProtoTask('src/main/protobuf', 'src/main/java')
+// ProtoSchema reads the message definitions at runtime
+processResources {
+    from("${rootDir}/suramadu-app-toolkit/src/main/protobuf") { into 'proto' }
+    from('src/main/protobuf') { into 'proto' }
+}

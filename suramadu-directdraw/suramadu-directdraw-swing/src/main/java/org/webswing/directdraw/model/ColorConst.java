@@ -1,7 +1,7 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.ColorProto;
+import org.webswing.directdraw.proto.MessageWriter;
 
 import java.awt.Color;
 
@@ -12,15 +12,13 @@ public class ColorConst extends ImmutableDrawConstantHolder<Color> {
   }
 
   @Override
-  public String getFieldName() {
-    return "color";
+  public int getFieldNumber() {
+    return 2;
   }
 
   @Override
-  public ColorProto toMessage() {
-    ColorProto.Builder model = ColorProto.newBuilder();
-    model.setRgba(toRGBA(value));
-    return model.build();
+  public byte[] toMessage() {
+    return new MessageWriter(5).fixed32(1, toRGBA(value)).toByteArray();
   }
 
   public static int toRGBA(Color color) {

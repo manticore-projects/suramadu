@@ -1,8 +1,7 @@
 package org.webswing.directdraw.model;
 
-import com.google.protobuf.ByteString;
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.GlyphProto;
+import org.webswing.directdraw.proto.MessageWriter;
 import org.webswing.directdraw.util.DirectDrawUtils;
 import sun.font.GlyphList;
 
@@ -20,14 +19,13 @@ public class GlyphKeyConst extends DrawConstant<String> {
   }
 
   @Override
-  public Object toMessage() {
-    GlyphProto.Builder glyphProto = GlyphProto.newBuilder();
+  public byte[] toMessage() {
     int[] metrics = gl.getMetrics();
-    if (metrics[2] != 0 && metrics[3] != 0) {
-      byte[] png = DirectDrawUtils.toPNG(getContext(), gl.getGrayBits(), metrics[2], metrics[3]);
-      glyphProto.setData(ByteString.copyFrom(png));
+    if (metrics[2] == 0 || metrics[3] == 0) {
+      return new byte[0];
     }
-    return glyphProto.build();
+    byte[] png = DirectDrawUtils.toPNG(getContext(), gl.getGrayBits(), metrics[2], metrics[3]);
+    return new MessageWriter(png.length + 8).bytes(1, png).toByteArray();
   }
 
   public void clear() {
@@ -50,7 +48,7 @@ public class GlyphKeyConst extends DrawConstant<String> {
   }
 
   @Override
-  public String getFieldName() {
-    return "glyph";
+  public int getFieldNumber() {
+    return 18;
   }
 }

@@ -1,10 +1,9 @@
 package org.webswing.server.api.services.swinginstance;
 
-import com.google.protobuf.CodedInputStream;
-import com.google.protobuf.WireFormat;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.webswing.model.common.in.TimestampsMsgIn;
+import org.webswing.server.common.util.ProtoReader;
 import org.webswing.server.common.util.StringUtil;
 
 import java.io.IOException;
@@ -116,7 +115,7 @@ public final class SessionFlightRecorder {
     painted = false;
     if (appFrame != null) {
       try {
-        scanFrame(CodedInputStream.newInstance(appFrame));
+        scanFrame(new ProtoReader(appFrame));
       } catch (IOException e) {
         log.debug("Frame is not readable", e);
       }
@@ -209,9 +208,9 @@ public final class SessionFlightRecorder {
     text.append(" | ms (median/p95/max): total=").append(total).append(" build=").append(build);
     text.append(" network=").append(network).append(" browser=").append(browser);
     if (slowestTime > 0) {
-      text.append(" slowest at ")
-          .append(LocalTime.ofInstant(Instant.ofEpochMilli(slowestTime), ZoneId.systemDefault())
-              .truncatedTo(ChronoUnit.SECONDS));
+      text.append(" slowest at ").append(LocalTime
+          .ofInstant(Instant.ofEpochMilli(slowestTime), ZoneId.systemDefault())
+          .truncatedTo(ChronoUnit.SECONDS));
     }
     return text.toString();
   }
@@ -232,10 +231,10 @@ public final class SessionFlightRecorder {
 
   // ─── What is in a frame ─────────────────────────────────────────────
 
-  private void scanFrame(CodedInputStream in) throws IOException {
+  private void scanFrame(ProtoReader in) throws IOException {
     for (int tag = in.readTag(); tag != 0; tag = in.readTag()) {
-      switch (WireFormat.getTagFieldNumber(tag)) {
-        case FRAME_WINDOWS -> nested(in, this::scanWindow);
+      switch (ProtoReader.field(tag)) {
+        case FRAME_WINDOWS -> scanWindow(in.readMessage());
         case FRAME_SEND_TIMESTAMP -> {
           painted = true;
           in.skipField(tag);
@@ -245,64 +244,47 @@ public final class SessionFlightRecorder {
     }
   }
 
-  private void scanWindow(CodedInputStream in) throws IOException {
+  private void scanWindow(ProtoReader in) throws IOException {
     for (int tag = in.readTag(); tag != 0; tag = in.readTag()) {
-      switch (WireFormat.getTagFieldNumber(tag)) {
-        case WINDOW_CONTENT -> nested(in, content -> scanImage(content, CONTENT_IMAGE));
-        case WINDOW_DIRECT_DRAW -> nested(in, this::scanDirectDraw);
-        case WINDOW_INTERNAL_WINDOWS -> nested(in, this::scanWindow);
+      switch (ProtoReader.field(tag)) {
+        case WINDOW_CONTENT -> scanImage(in.readMessage(), CONTENT_IMAGE);
+        case WINDOW_DIRECT_DRAW -> scanDirectDraw(in.readMessage());
+        case WINDOW_INTERNAL_WINDOWS -> scanWindow(in.readMessage());
         default -> in.skipField(tag);
       }
     }
   }
 
-  private void scanDirectDraw(CodedInputStream in) throws IOException {
+  private void scanDirectDraw(ProtoReader in) throws IOException {
     for (int tag = in.readTag(); tag != 0; tag = in.readTag()) {
-      switch (WireFormat.getTagFieldNumber(tag)) {
-        case WEB_IMAGE_INSTRUCTIONS -> nested(in, this::scanInstruction);
-        case WEB_IMAGE_CONSTANTS -> nested(in, constant -> scanImage(constant, CONSTANT_IMAGE));
-        case WEB_IMAGE_FONT_FACES -> frameFonts += skipBytes(in);
+      switch (ProtoReader.field(tag)) {
+        case WEB_IMAGE_INSTRUCTIONS -> scanInstruction(in.readMessage());
+        case WEB_IMAGE_CONSTANTS -> scanImage(in.readMessage(), CONSTANT_IMAGE);
+        case WEB_IMAGE_FONT_FACES -> frameFonts += in.skipBytes();
         default -> in.skipField(tag);
       }
     }
   }
 
   /** Swing paints into nested images, so fonts and pictures are usually one level deeper. */
-  private void scanInstruction(CodedInputStream in) throws IOException {
+  private void scanInstruction(ProtoReader in) throws IOException {
     for (int tag = in.readTag(); tag != 0; tag = in.readTag()) {
-      if (WireFormat.getTagFieldNumber(tag) == INSTRUCTION_WEB_IMAGE) {
-        nested(in, this::scanDirectDraw);
+      if (ProtoReader.field(tag) == INSTRUCTION_WEB_IMAGE) {
+        scanDirectDraw(in.readMessage());
       } else {
         in.skipField(tag);
       }
     }
   }
 
-  private void scanImage(CodedInputStream in, int imageField) throws IOException {
+  private void scanImage(ProtoReader in, int imageField) throws IOException {
     for (int tag = in.readTag(); tag != 0; tag = in.readTag()) {
-      if (WireFormat.getTagFieldNumber(tag) == imageField) {
-        imageBytes += skipBytes(in);
+      if (ProtoReader.field(tag) == imageField) {
+        imageBytes += in.skipBytes();
       } else {
         in.skipField(tag);
       }
     }
-  }
-
-  private static int skipBytes(CodedInputStream in) throws IOException {
-    int length = in.readRawVarint32();
-    in.skipRawBytes(length);
-    return length;
-  }
-
-  @FunctionalInterface
-  private interface Scanner {
-    void scan(CodedInputStream in) throws IOException;
-  }
-
-  private static void nested(CodedInputStream in, Scanner scanner) throws IOException {
-    int limit = in.pushLimit(in.readRawVarint32());
-    scanner.scan(in);
-    in.popLimit(limit);
   }
 
   // ─── Output ─────────────────────────────────────────────────────────

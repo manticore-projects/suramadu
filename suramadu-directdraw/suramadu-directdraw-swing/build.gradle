@@ -1,11 +1,6 @@
-apply plugin: 'suramadu.protobuf-conventions'
-
 dependencies {
-    implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
     implementation("com.manticore-projects.tools:zpng-java:+")
 }
-
-createRegenerateProtoTask('../src/proto/javascript', 'src/main/java')
 
 if (project.hasProperty('update')) {
     def warDir = rootProject.file("suramadu-server/suramadu-server-war/build/libs/exploded/${suramaduWarName}")

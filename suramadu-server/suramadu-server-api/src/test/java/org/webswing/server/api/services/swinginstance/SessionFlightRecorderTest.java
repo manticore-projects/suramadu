@@ -1,11 +1,10 @@
 package org.webswing.server.api.services.swinginstance;
 
-import com.google.protobuf.CodedOutputStream;
 import org.junit.jupiter.api.Test;
 import org.webswing.model.common.in.TimestampsMsgIn;
+import org.webswing.server.common.util.ProtoWriter;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -15,34 +14,27 @@ class SessionFlightRecorderTest {
   private long now = 1_000_000;
   private final SessionFlightRecorder recorder = new SessionFlightRecorder(true, () -> now);
 
-  @FunctionalInterface
-  private interface Fields {
-    void write(CodedOutputStream out) throws IOException;
-  }
-
-  private static byte[] message(Fields fields) throws IOException {
-    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    CodedOutputStream out = CodedOutputStream.newInstance(bytes);
-    fields.write(out);
-    out.flush();
-    return bytes.toByteArray();
+  private static byte[] message(Consumer<ProtoWriter> fields) {
+    ProtoWriter out = new ProtoWriter();
+    fields.accept(out);
+    return out.toByteArray();
   }
 
   @Test
-  void separatesFontsAndImagesFromDrawing() throws IOException {
-    byte[] font = message(o -> o.writeByteArray(2, new byte[50_000]));
-    byte[] image = message(o -> o.writeByteArray(1, new byte[20_000]));
-    byte[] constant = message(o -> o.writeByteArray(3, image));
+  void separatesFontsAndImagesFromDrawing() {
+    byte[] font = message(o -> o.writeBytes(2, new byte[50_000]));
+    byte[] image = message(o -> o.writeBytes(1, new byte[20_000]));
+    byte[] constant = message(o -> o.writeBytes(3, image));
     byte[] nested = message(o -> {
-      o.writeByteArray(4, constant);
-      o.writeByteArray(5, font);
+      o.writeBytes(4, constant);
+      o.writeBytes(5, font);
     });
-    byte[] instruction = message(o -> o.writeByteArray(3, nested));
-    byte[] directDraw = message(o -> o.writeByteArray(3, instruction));
-    byte[] inner = message(o -> o.writeByteArray(3, directDraw));
-    byte[] window = message(o -> o.writeByteArray(14, inner));
+    byte[] instruction = message(o -> o.writeBytes(3, nested));
+    byte[] directDraw = message(o -> o.writeBytes(3, instruction));
+    byte[] inner = message(o -> o.writeBytes(3, directDraw));
+    byte[] window = message(o -> o.writeBytes(14, inner));
     byte[] frame = message(o -> {
-      o.writeByteArray(7, window);
+      o.writeBytes(7, window);
       o.writeString(16, "123");
     });
 

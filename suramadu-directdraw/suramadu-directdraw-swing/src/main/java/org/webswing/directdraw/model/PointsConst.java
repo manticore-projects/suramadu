@@ -1,7 +1,7 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.PointsProto;
+import org.webswing.directdraw.proto.MessageWriter;
 
 import java.util.Arrays;
 
@@ -12,19 +12,17 @@ public class PointsConst extends ImmutableDrawConstantHolder<int[]> {
   }
 
   @Override
-  public String getFieldName() {
-    return "points";
+  public int getFieldNumber() {
+    return 10;
   }
 
   @Override
-  public PointsProto toMessage() {
-    PointsProto.Builder model = PointsProto.newBuilder();
-    if (value != null) {
-      for (int i = 0; i < value.length; i++) {
-        model.addPoints(value[i]);
-      }
+  public byte[] toMessage() {
+    MessageWriter model = new MessageWriter();
+    for (int i : value) {
+      model.sint32(1, i);
     }
-    return model.build();
+    return model.toByteArray();
   }
 
   @Override

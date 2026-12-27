@@ -54,9 +54,9 @@ public class DirectDrawServiceImpl implements DirectDrawService {
   @Override
   public byte[] buildWebImage(Image webImage) {
     if (webImage instanceof WebImage image) {
-      return image.toMessage(dd).toByteArray();
+      return image.toMessage(dd);
     } else if (webImage instanceof VolatileWebImageWrapper wrapper) {
-      return wrapper.getWebImage().toMessage(dd).toByteArray();
+      return wrapper.getWebImage().toMessage(dd);
     }
     return null;
   }

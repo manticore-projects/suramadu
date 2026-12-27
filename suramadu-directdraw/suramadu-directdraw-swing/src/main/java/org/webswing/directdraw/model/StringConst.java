@@ -9,12 +9,12 @@ public class StringConst extends ImmutableDrawConstantHolder<String> {
   }
 
   @Override
-  public String getFieldName() {
-    return "string";
+  public int getFieldNumber() {
+    return 5;
   }
 
   @Override
-  public String toMessage() {
-    return getValue();
+  public byte[] toMessage() {
+    return utf8(getValue());
   }
 }

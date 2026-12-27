@@ -1,7 +1,6 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.DrawConstantProto;
 import org.webswing.directdraw.util.DrawConstantPool;
 
 import java.util.List;
@@ -18,18 +17,17 @@ public abstract class CompositeDrawConstantHolder<T> extends DrawConstant<T> {
     return value;
   }
 
-  public abstract void expandAndCacheConstants(List<DrawConstantProto> protos,
-      DrawConstantPool cache);
+  public abstract void expandAndCacheConstants(List<byte[]> protos, DrawConstantPool cache);
 
   public abstract int getExpandedConstantCount();
 
   @Override
-  public String getFieldName() {
-    return null;
+  public int getFieldNumber() {
+    return 0;
   }
 
   @Override
-  public Object toMessage() {
+  public byte[] toMessage() {
     throw new UnsupportedOperationException();
   }
 

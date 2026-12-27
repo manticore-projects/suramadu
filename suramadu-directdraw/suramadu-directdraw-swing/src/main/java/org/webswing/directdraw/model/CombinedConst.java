@@ -1,7 +1,7 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.CombinedProto;
+import org.webswing.directdraw.proto.MessageWriter;
 
 import java.util.Arrays;
 
@@ -12,19 +12,17 @@ public class CombinedConst extends ImmutableDrawConstantHolder<int[]> {
   }
 
   @Override
-  public String getFieldName() {
-    return "combined";
+  public int getFieldNumber() {
+    return 19;
   }
 
   @Override
-  public CombinedProto toMessage() {
-    CombinedProto.Builder model = CombinedProto.newBuilder();
-    if (value != null) {
-      for (int i = 0; i < value.length; i++) {
-        model.addIds(value[i]);
-      }
+  public byte[] toMessage() {
+    MessageWriter model = new MessageWriter();
+    for (int i : value) {
+      model.uint32(1, i);
     }
-    return model.build();
+    return model.toByteArray();
   }
 
   @Override

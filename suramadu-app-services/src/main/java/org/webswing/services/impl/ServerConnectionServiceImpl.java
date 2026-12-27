@@ -8,13 +8,12 @@ import org.webswing.model.app.out.AppToServerFrameMsgOut;
 import org.webswing.model.appframe.in.AppFrameMsgIn;
 import org.webswing.model.appframe.out.AccessibilityMsgOut;
 import org.webswing.model.appframe.out.AppFrameMsgOut;
+import org.webswing.server.common.util.ProtoMapper;
 import org.webswing.services.impl.connection.ServerConnection;
 import org.webswing.services.impl.connection.impl.AppWebsocketConnectionImpl;
 import org.webswing.toolkit.util.Util;
 import org.webswing.util.AccessibilityUtil;
 import org.webswing.util.AppLogger;
-import org.webswing.util.ClassLoaderUtil;
-import org.webswing.util.ProtoMapper;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -38,7 +37,7 @@ public class ServerConnectionServiceImpl
   private static ServerConnectionServiceImpl impl;
 
   private final ProtoMapper protoMapper = new ProtoMapper(ProtoMapper.PROTO_PACKAGE_APPFRAME_OUT,
-      ProtoMapper.PROTO_PACKAGE_APPFRAME_IN, ClassLoaderUtil.getServiceClassLoader());
+      ProtoMapper.PROTO_PACKAGE_APPFRAME_IN);
 
   private final ServerConnection connection;
   private final AtomicBoolean closed = new AtomicBoolean(false);

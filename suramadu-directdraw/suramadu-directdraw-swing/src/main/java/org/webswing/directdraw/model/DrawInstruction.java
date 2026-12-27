@@ -1,8 +1,8 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.DrawInstructionProto;
-import org.webswing.directdraw.proto.Directdraw.DrawInstructionProto.InstructionProto;
+import org.webswing.directdraw.proto.InstructionProto;
+import org.webswing.directdraw.proto.MessageWriter;
 import org.webswing.directdraw.toolkit.WebImage;
 
 import java.awt.image.BufferedImage;
@@ -38,16 +38,16 @@ public class DrawInstruction implements Iterable<DrawConstant<?>> {
     return instruction;
   }
 
-  public DrawInstructionProto toMessage(DirectDraw dd) {
-    DrawInstructionProto.Builder builder = DrawInstructionProto.newBuilder();
-    builder.setInst(instruction);
+  public byte[] toMessage(DirectDraw dd) {
+    MessageWriter model = new MessageWriter();
+    model.uint32(1, instruction.ordinal());
     for (DrawConstant<?> c : args) {
-      builder.addArgs(c.getId());
+      model.uint32(2, c.getId());
     }
     if (image != null) {
-      builder.setWebImage(image.toMessage(dd).toByteString());
+      model.bytes(3, image.toMessage(dd));
     }
-    return builder.build();
+    return model.toByteArray();
   }
 
   @Override

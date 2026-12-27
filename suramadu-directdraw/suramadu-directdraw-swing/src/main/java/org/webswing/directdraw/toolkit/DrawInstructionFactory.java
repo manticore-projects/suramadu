@@ -2,7 +2,7 @@ package org.webswing.directdraw.toolkit;
 
 import org.webswing.directdraw.DirectDraw;
 import org.webswing.directdraw.model.*;
-import org.webswing.directdraw.proto.Directdraw.DrawInstructionProto.InstructionProto;
+import org.webswing.directdraw.proto.InstructionProto;
 import org.webswing.directdraw.util.DirectDrawUtils;
 import org.webswing.directdraw.util.XorModeComposite;
 

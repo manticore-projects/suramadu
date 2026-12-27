@@ -8,12 +8,12 @@ public class FallbackConstant<T> extends ImmutableDrawConstantHolder<T> {
   }
 
   @Override
-  public String getFieldName() {
-    return null;
+  public int getFieldNumber() {
+    return 0;
   }
 
   @Override
-  public Object toMessage() {
+  public byte[] toMessage() {
     return null;
   }
 }

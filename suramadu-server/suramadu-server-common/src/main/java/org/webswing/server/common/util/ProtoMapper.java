@@ -1,285 +1,332 @@
 package org.webswing.server.common.util;
 
-import com.google.protobuf.ByteString;
-import com.google.protobuf.Descriptors.EnumValueDescriptor;
-import com.google.protobuf.Descriptors.FieldDescriptor;
-import com.google.protobuf.Descriptors.FieldDescriptor.JavaType;
-import com.google.protobuf.GeneratedMessageV3;
-import com.google.protobuf.Message;
-import com.google.protobuf.Message.Builder;
-import com.google.protobuf.ProtocolMessageEnum;
 import org.webswing.model.CommonMsg;
+import org.webswing.server.common.util.ProtoSchema.Message;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.Serializable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Converts the model classes to the Protobuf binary format and back. A class belongs to the message
+ * with the same name and the suffix {@code Proto}, a field to the one with the same name. The
+ * messages are defined in the {@code .proto} files, see {@link ProtoSchema}.
+ */
 public class ProtoMapper {
 
-  public static final String PROTO_PACKAGE_APPFRAME_IN =
-      "org.webswing.model.appframe.proto.AppFrameProtoIn";
-  public static final String PROTO_PACKAGE_APPFRAME_OUT =
-      "org.webswing.model.appframe.proto.AppFrameProtoOut";
-  public static final String PROTO_PACKAGE_SERVER_APP_FRAME =
-      "org.webswing.model.app.proto.ServerAppFrameProto";
-  public static final String PROTO_PACKAGE_SERVER_BROWSER_FRAME =
-      "org.webswing.model.browser.proto.ServerBrowserFrameProto";
-  public static final String PROTO_PACKAGE_ADMIN_CONSOLE_FRAME =
-      "org.webswing.model.adminconsole.proto.AdminConsoleProto";
-  public static final String PROTO_PACKAGE_CLUSTER_POOL_SERVER =
-      "org.webswing.cluster.common.model.proto.Cluster";
-  public static final String PROTO_PACKAGE_JWT =
-      "org.webswing.server.common.model.security.proto.Jwt";
+  // names of the .proto files
+  public static final String PROTO_PACKAGE_APPFRAME_IN = "AppFrameProtoIn";
+  public static final String PROTO_PACKAGE_APPFRAME_OUT = "AppFrameProtoOut";
+  public static final String PROTO_PACKAGE_SERVER_APP_FRAME = "ServerAppFrameProto";
+  public static final String PROTO_PACKAGE_SERVER_BROWSER_FRAME = "ServerBrowserFrameProto";
+  public static final String PROTO_PACKAGE_ADMIN_CONSOLE_FRAME = "AdminConsoleProto";
+  public static final String PROTO_PACKAGE_JWT = "jwt";
 
-  private static final String PROTO_PACKAGE_SERVER_COMMON =
-      "org.webswing.model.common.proto.CommonProto";
+  private static final String PROTO_PACKAGE_SERVER_COMMON = "CommonProto";
 
-  private final String basicProtoPackageEncode;
-  private final String basicProtoPackageDecode;
+  /** Protects the stack, messages from the browser can be nested to any depth. */
+  private static final int MAX_DEPTH = 100;
 
-  private Map<Class<?>, Class<?>> classProtoMap = new HashMap<Class<?>, Class<?>>();
-
-  private ClassLoader classLoader;
-
-  public ProtoMapper(String basicProtoPackageEncodeDecode) {
-    this.basicProtoPackageEncode = basicProtoPackageEncodeDecode;
-    this.basicProtoPackageDecode = basicProtoPackageEncodeDecode;
+  private record Key(Class<?> model, Message message) {
   }
 
-  public ProtoMapper(String basicProtoPackageEncodeDecode, ClassLoader classLoader) {
-    this.basicProtoPackageEncode = basicProtoPackageEncodeDecode;
-    this.basicProtoPackageDecode = basicProtoPackageEncodeDecode;
-    this.classLoader = classLoader;
+  /**
+   * A field of a message together with the field of the model class. One of them can be missing,
+   * which is an error as soon as it has a value.
+   */
+  private record Binding(ProtoSchema.Field proto, Field field, Class<?> type) {
   }
 
-  public ProtoMapper(String basicProtoPackageEncode, String basicProtoPackageDecode) {
-    this.basicProtoPackageEncode = basicProtoPackageEncode;
-    this.basicProtoPackageDecode = basicProtoPackageDecode;
+  private static final Map<Key, Binding[]> BINDINGS = new ConcurrentHashMap<>();
+
+  private final String encodeSchema;
+  private final String decodeSchema;
+
+  public ProtoMapper(String schema) {
+    this(schema, schema);
   }
 
-  public ProtoMapper(String basicProtoPackageEncode, String basicProtoPackageDecode,
-      ClassLoader classLoader) {
-    this.basicProtoPackageEncode = basicProtoPackageEncode;
-    this.basicProtoPackageDecode = basicProtoPackageDecode;
-    this.classLoader = classLoader;
+  public ProtoMapper(String encodeSchema, String decodeSchema) {
+    this.encodeSchema = encodeSchema;
+    this.decodeSchema = decodeSchema;
   }
 
   public byte[] encodeProto(Serializable msg) throws IOException {
-    Message result = encodeMessage(msg);
-    return result.toByteArray();
-  }
-
-  public <T> T decodeProto(byte[] bytes, Class<T> msgInClass) throws IOException {
-    T result = decodeMessage(bytes, msgInClass);
-    return result;
-  }
-
-  private <T> T decodeMessage(byte[] bytes, Class<T> c) throws IOException {
-    if (bytes == null || bytes.length == 0) {
-      return null;
-    }
     try {
-      Class<?> protoClass = resolveProtoCounterpartClass(c, basicProtoPackageDecode);
-      GeneratedMessageV3 protoMsg = (GeneratedMessageV3) protoClass
-          .getDeclaredMethod("parseFrom", byte[].class).invoke(null, bytes);
-      return decodeMessage(protoMsg, c);
-    } catch (IOException e) {
-      throw e;
-    } catch (Exception e) {
-      throw new IOException("decoding " + c + " from ProtoBuffer format failed!", e);
-    }
-
-  }
-
-  @SuppressWarnings("rawtypes")
-  private <T> T decodeMessage(Message protoMsg, Class<T> c) throws IOException {
-    try {
-      T result = c.getDeclaredConstructor().newInstance();
-      Map<FieldDescriptor, Object> valueMap = protoMsg.getAllFields();
-      for (FieldDescriptor fd : valueMap.keySet()) {
-        Field field = c.getDeclaredField(fd.getName());
-        field.setAccessible(true);
-        if (fd.isRepeated()) {
-          if (field.getType() == List.class
-              && field.getGenericType() instanceof ParameterizedType) {
-            List<Object> decodedList = new ArrayList<Object>();
-            ParameterizedType type = (ParameterizedType) field.getGenericType();
-            Class<?> param = (Class<?>) type.getActualTypeArguments()[0];
-            for (Object o : (List) valueMap.get(fd)) {
-              if (fd.getJavaType().equals(JavaType.MESSAGE)) {
-                decodedList.add(decodeMessage((Message) o, param));
-              } else if (fd.getJavaType().equals(JavaType.ENUM)) {
-                Enum<?> value = decodeEnum((EnumValueDescriptor) o, param);
-                decodedList.add(value);
-              } else if (fd.getJavaType().equals(JavaType.BYTE_STRING)) {
-                byte[] value = ((ByteString) o).toByteArray();
-                decodedList.add(value);
-              } else {
-                decodedList.add(o);
-              }
-            }
-            field.set(result, decodedList);
-          } else {
-            throw new IOException(
-                "Field '" + fd.getName() + "' of " + c + " has to be List with generics type!");
-          }
-        } else {
-          if (fd.getJavaType().equals(JavaType.MESSAGE)) {
-            Object o = decodeMessage((Message) valueMap.get(fd), field.getType());
-            field.set(result, o);
-          } else if (fd.getJavaType().equals(JavaType.ENUM)) {
-            Enum<?> value = decodeEnum((EnumValueDescriptor) valueMap.get(fd), field.getType());
-            field.set(result, value);
-          } else if (fd.getJavaType().equals(JavaType.BYTE_STRING)) {
-            byte[] value = ((ByteString) valueMap.get(fd)).toByteArray();
-            field.set(result, value);
-          } else {
-            field.set(result, valueMap.get(fd));
-          }
-        }
-      }
-      return result;
-    } catch (Exception e) {
-      throw new IOException("decoding " + c + " from ProtoBuffer format failed!", e);
-    }
-  }
-
-  private Message encodeMessage(Object msg) throws IOException {
-    if (msg == null) {
-      return null;
-    }
-    try {
-      Class<?> c = msg.getClass();
-      Class<?> protoClass = resolveProtoCounterpartClass(c, basicProtoPackageEncode);
-      Builder b = null;
-      try {
-        b = (Builder) protoClass.getDeclaredMethod("newBuilder").invoke(null);
-      } catch (Exception e) {
-        throw new IOException(
-            "Not able to resolve ProtoBuffer builder for " + protoClass.getName() + ".", e);
-      }
-      if (b != null) {
-        Field[] fields = c.getDeclaredFields();
-        for (Field field : fields) {
-          field.setAccessible(true);
-          Object value = field.get(msg);
-          if (Modifier.isStatic(field.getModifiers()) || value == null
-              || Modifier.isTransient(field.getModifiers())) {
-            continue;
-          }
-          String fieldName = field.getName();
-          FieldDescriptor protoField = b.getDescriptorForType().findFieldByName(fieldName);
-          if (protoField == null) {
-            throw new IOException("Field '" + fieldName + "' not found in " + protoClass);
-          }
-          if (Collection.class.isAssignableFrom(field.getType())) {
-            Collection<?> list = (Collection<?>) value;
-            for (Object val : list) {
-              encodeAndSetMessageValue(b, protoField, val, true);
-            }
-          } else {
-            encodeAndSetMessageValue(b, protoField, value, false);
-          }
-        }
-      }
-      return b.build();
+      ProtoWriter out = new ProtoWriter();
+      encodeMessage(out, msg, message(msg.getClass(), encodeSchema));
+      return out.toByteArray();
     } catch (Exception e) {
       throw new IOException("encoding " + msg.getClass() + " to ProtoBuffer format failed!", e);
     }
   }
 
-  private Enum<?> decodeEnum(EnumValueDescriptor pe, Class<?> type) throws IOException {
-    if (pe == null) {
+  public <T> T decodeProto(byte[] bytes, Class<T> msgInClass) throws IOException {
+    if (bytes == null || bytes.length == 0) {
       return null;
     }
     try {
-      List<?> enumCons = Arrays.asList(type.getEnumConstants());
-      for (Object e : enumCons) {
-        Enum<?> enm = (Enum<?>) e;
-        if (pe.getName().equals(enm.name())) {
-          return enm;
-        }
-      }
+      T result = msgInClass.getDeclaredConstructor().newInstance();
+      decodeMessage(new ProtoReader(bytes), result, message(msgInClass, decodeSchema), 0,
+          false);
+      return result;
     } catch (Exception e) {
-      throw new IOException("Resolving enum " + type + " from ProtoBuffer format failed!", e);
+      throw new IOException("decoding " + msgInClass + " from ProtoBuffer format failed!", e);
+    }
+  }
+
+  private static Message message(Class<?> model, String schema) {
+    String name = model.getName().substring(model.getName().lastIndexOf('.') + 1);
+    return ProtoSchema
+        .get(CommonMsg.class.isAssignableFrom(model) ? PROTO_PACKAGE_SERVER_COMMON : schema)
+        .message(name.replace("$", "Proto.") + "Proto");
+  }
+
+  // ─── Encode ─────────────────────────────────────────────────────────
+
+  private static void encodeMessage(ProtoWriter out, Object msg, Message message)
+      throws IOException, IllegalAccessException {
+    for (Binding binding : bindings(msg.getClass(), message)) {
+      Object value = binding.field == null ? null : binding.field.get(msg);
+      if (binding.proto == null) {
+        if (value != null) {
+          throw new IOException(
+              "Field '" + binding.field.getName() + "' not found in " + message.name);
+        }
+      } else if (value == null) {
+        if (binding.proto.required()) {
+          throw missing(binding.proto, message);
+        }
+      } else if (binding.proto.repeated()) {
+        for (Object element : (Collection<?>) value) {
+          encodeValue(out, binding.proto, element);
+        }
+      } else {
+        encodeValue(out, binding.proto, value);
+      }
+    }
+  }
+
+  private static void encodeValue(ProtoWriter out, ProtoSchema.Field proto, Object value)
+      throws IOException, IllegalAccessException {
+    int number = proto.number();
+    switch (proto.type()) {
+      case MESSAGE -> {
+        int start = out.beginMessage(number);
+        encodeMessage(out, value, proto.message());
+        out.endMessage(start);
+      }
+      case STRING -> out.writeString(number, (String) value);
+      case BYTES -> out.writeBytes(number, (byte[]) value);
+      default -> {
+        out.writeTag(number, proto.type().wireType);
+        encodeNumber(out, proto, value);
+      }
+    }
+  }
+
+  private static void encodeNumber(ProtoWriter out, ProtoSchema.Field proto, Object value)
+      throws IOException {
+    switch (proto.type()) {
+      case BOOL -> out.writeVarint((Boolean) value ? 1 : 0);
+      case UINT32 -> out.writeVarint((Integer) value & 0xffffffffL);
+      case SINT32 -> {
+        int number = (Integer) value;
+        out.writeVarint((number << 1 ^ number >> 31) & 0xffffffffL);
+      }
+      case SINT64 -> {
+        long number = (Long) value;
+        out.writeVarint(number << 1 ^ number >> 63);
+      }
+      case ENUM -> {
+        Integer number = proto.values().get(((Enum<?>) value).name());
+        if (number == null) {
+          throw new IOException("'" + value + "' is not a value of " + proto.name());
+        }
+        out.writeVarint(number);
+      }
+      case FIXED32 -> out.writeFixed32((Integer) value);
+      case FLOAT -> out.writeFixed32(Float.floatToRawIntBits((Float) value));
+      case DOUBLE -> out.writeFixed64(Double.doubleToRawLongBits((Double) value));
+      default -> throw new IllegalStateException(proto.type() + " is not a number");
+    }
+  }
+
+  // ─── Decode ─────────────────────────────────────────────────────────
+
+  /** @param merge the result already has values from an earlier part of the same message */
+  private static void decodeMessage(ProtoReader in, Object result, Message message, int depth,
+      boolean merge) throws IOException, ReflectiveOperationException {
+    if (depth > MAX_DEPTH) {
+      throw new IOException("Messages are nested too deep");
+    }
+    Binding[] bindings = bindings(result.getClass(), message);
+    boolean[] found = new boolean[bindings.length];
+    for (int tag = in.readTag(); tag != 0; tag = in.readTag()) {
+      int index = indexOf(bindings, ProtoReader.field(tag));
+      if (index < 0 || !fits(bindings[index].proto, ProtoReader.wireType(tag))) {
+        in.skipField(tag);
+        continue;
+      }
+      Binding binding = bindings[index];
+      if (binding.field == null) {
+        throw new NoSuchFieldException(binding.proto.name() + " in " + result.getClass());
+      }
+      // a field can come several times: lists are continued and the parts of a message put together
+      Object previous = found[index] || merge ? binding.field.get(result) : null;
+      Object value = binding.proto.repeated()
+          ? decodeList(in, ProtoReader.wireType(tag), binding, previous, depth)
+          : decodeValue(in, binding, previous, depth);
+      if (value != null) {
+        binding.field.set(result, value);
+        found[index] = true;
+      }
+    }
+    for (int i = 0; i < bindings.length; i++) {
+      if (bindings[i].proto != null && bindings[i].proto.required() && !found[i]
+          && !merge) {
+        throw missing(bindings[i].proto, message);
+      }
+    }
+  }
+
+  /** Fields that are not encoded as defined are treated like unknown ones. */
+  private static boolean fits(ProtoSchema.Field proto, int wireType) {
+    return wireType == proto.type().wireType || isPacked(proto, wireType);
+  }
+
+  /** Numbers of a list can be sent together, without a tag for each of them. */
+  private static boolean isPacked(ProtoSchema.Field proto, int wireType) {
+    return proto.repeated() && wireType == ProtoReader.BYTES
+        && proto.type().wireType != ProtoReader.BYTES;
+  }
+
+  private static Object decodeList(ProtoReader in, int wireType, Binding binding, Object previous,
+      int depth) throws IOException, ReflectiveOperationException {
+    @SuppressWarnings("unchecked")
+    List<Object> list = previous == null ? new ArrayList<>() : (List<Object>) previous;
+    if (isPacked(binding.proto, wireType)) {
+      ProtoReader values = in.readMessage();
+      while (values.hasMore()) {
+        addIfKnown(list, decodeValue(values, binding, null, depth));
+      }
+    } else {
+      addIfKnown(list, decodeValue(in, binding, null, depth));
+    }
+    return list.isEmpty() ? null : list;
+  }
+
+  private static void addIfKnown(List<Object> list, Object value) {
+    if (value != null) {
+      list.add(value);
+    }
+  }
+
+  /** Returns null for the value of an enum that this version does not know. */
+  private static Object decodeValue(ProtoReader in, Binding binding, Object previous, int depth)
+      throws IOException, ReflectiveOperationException {
+    return switch (binding.proto.type()) {
+      case MESSAGE -> {
+        Object message =
+            previous != null ? previous : binding.type.getDeclaredConstructor().newInstance();
+        decodeMessage(in.readMessage(), message, binding.proto.message(), depth + 1,
+            previous != null);
+        yield message;
+      }
+      case STRING -> in.readString();
+      case BYTES -> in.readBytes();
+      case BOOL -> in.readVarint() != 0;
+      case UINT32 -> (int) in.readVarint();
+      case SINT32 -> {
+        int number = (int) in.readVarint();
+        yield number >>> 1 ^ -(number & 1);
+      }
+      case SINT64 -> {
+        long number = in.readVarint();
+        yield number >>> 1 ^ -(number & 1);
+      }
+      case ENUM -> decodeEnum((int) in.readVarint(), binding);
+      case FIXED32 -> in.readFixed32();
+      case FLOAT -> Float.intBitsToFloat(in.readFixed32());
+      case DOUBLE -> Double.longBitsToDouble(in.readFixed64());
+    };
+  }
+
+  private static Object decodeEnum(int number, Binding binding) {
+    for (Object constant : binding.type.getEnumConstants()) {
+      Integer value = binding.proto.values().get(((Enum<?>) constant).name());
+      if (value != null && value == number) {
+        return constant;
+      }
     }
     return null;
   }
 
-  private EnumValueDescriptor encodeEnum(Enum<?> enm) throws IOException {
-    if (enm == null) {
-      return null;
-    }
-    try {
-      Class<?> protoClass = resolveProtoCounterpartClass(enm.getClass(), basicProtoPackageEncode);
-      if (protoClass.isEnum()) {
-        List<?> protoEnumCons = Arrays.asList(protoClass.getEnumConstants());
-        for (Object pe : protoEnumCons) {
-          ProtocolMessageEnum penm = (ProtocolMessageEnum) pe;
-          if (penm.getValueDescriptor().getName().equals(enm.name())) {
-            return penm.getValueDescriptor();
-          }
-        }
+  // ─── Model classes ──────────────────────────────────────────────────
+
+  private static int indexOf(Binding[] bindings, int number) {
+    for (int i = 0; i < bindings.length; i++) {
+      if (bindings[i].proto != null && bindings[i].proto.number() == number) {
+        return i;
       }
-      throw new IOException(
-          "Could not resolve proto counterpart for " + enm.getClass() + "." + enm);
-    } catch (Exception e) {
-      throw new IOException("resolving Enum " + enm.getClass() + " to ProtoBuffer format failed!",
-          e);
     }
+    return -1;
   }
 
-  private Class<?> resolveProtoCounterpartClass(Class<?> c, String protoPackage)
-      throws ClassNotFoundException {
-    if (!classProtoMap.containsKey(c)) {
-      ClassLoader cl = classLoader;
-      if (cl == null) {
-        cl = c.getClassLoader();
-      }
-      String className = c.getName().substring(c.getName().lastIndexOf(".") + 1);
-      String protoClassName = null;
-      if (CommonMsg.class.isAssignableFrom(c)) {
-        protoClassName =
-            PROTO_PACKAGE_SERVER_COMMON + "$" + (className.replaceAll("\\$", "Proto\\$")) + "Proto";
-      } else {
-        protoClassName = protoPackage + "$" + (className.replaceAll("\\$", "Proto\\$")) + "Proto";
-      }
-      Class<?> protoClass = cl.loadClass(protoClassName);
-      classProtoMap.put(c, protoClass);
+  private static Binding[] bindings(Class<?> model, Message message) throws IOException {
+    Key key = new Key(model, message);
+    Binding[] bindings = BINDINGS.get(key);
+    if (bindings == null) {
+      bindings = bind(model, message);
+      BINDINGS.put(key, bindings);
     }
-    Class<?> protoClass = classProtoMap.get(c);
-    return protoClass;
+    return bindings;
   }
 
-  private void encodeAndSetMessageValue(Builder b, FieldDescriptor protoField, Object value,
-      boolean list) throws IOException {
-    if (protoField.getJavaType().equals(JavaType.MESSAGE)) {
-      setField(b, protoField, encodeMessage(value), list);
-    } else if (protoField.getJavaType().equals(JavaType.ENUM)) {
-      setField(b, protoField, encodeEnum((Enum<?>) value), list);
-    } else if (protoField.getJavaType().equals(JavaType.BYTE_STRING)) {
-      setField(b, protoField, ByteString.readFrom(new ByteArrayInputStream((byte[]) value)), list);
-    } else {
-      setField(b, protoField, value, list);
+  private static Binding[] bind(Class<?> model, Message message) throws IOException {
+    List<Binding> bindings = new ArrayList<>();
+    for (Field field : model.getDeclaredFields()) {
+      int modifiers = field.getModifiers();
+      if (Modifier.isStatic(modifiers) || Modifier.isTransient(modifiers)) {
+        continue;
+      }
+      field.setAccessible(true);
+      ProtoSchema.Field proto = message.field(field.getName());
+      bindings.add(
+          new Binding(proto, field, proto == null ? null : valueType(model, field, proto)));
     }
+    for (ProtoSchema.Field proto : message.fields) {
+      if (bindings.stream().noneMatch(b -> b.proto == proto)) {
+        bindings.add(new Binding(proto, null, null));
+      }
+    }
+    bindings.sort(Comparator.comparingInt(b -> b.proto == null ? 0 : b.proto.number()));
+    return bindings.toArray(Binding[]::new);
   }
 
-  private void setField(Builder b, FieldDescriptor protoField, Object message, boolean list)
+  private static Class<?> valueType(Class<?> model, Field field, ProtoSchema.Field proto)
       throws IOException {
-    try {
-      if (list) {
-        b.addRepeatedField(protoField, message);
-      } else {
-        b.setField(protoField, message);
-      }
-    } catch (Exception e) {
-      throw new IOException(
-          "Could not set " + message.getClass() + " to " + protoField.getFullName(), e);
+    if (!proto.repeated()) {
+      return field.getType();
     }
+    if (field.getType() == List.class
+        && field.getGenericType() instanceof ParameterizedType list) {
+      return (Class<?>) list.getActualTypeArguments()[0];
+    }
+    throw new IOException(
+        "Field '" + field.getName() + "' of " + model + " has to be List with generics type!");
   }
 
+  private static IOException missing(ProtoSchema.Field proto, Message message) {
+    return new IOException(
+        "Required field '" + proto.name() + "' of " + message.name + " is not set");
+  }
 }

@@ -4,7 +4,7 @@ import org.webswing.directdraw.DirectDraw;
 import org.webswing.directdraw.model.DrawConstant;
 import org.webswing.directdraw.model.DrawInstruction;
 import org.webswing.directdraw.model.TransformConst;
-import org.webswing.directdraw.proto.Directdraw.DrawInstructionProto.InstructionProto;
+import org.webswing.directdraw.proto.InstructionProto;
 import sun.java2d.SunGraphics2D;
 import sun.java2d.loops.FontInfo;
 

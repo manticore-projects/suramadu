@@ -1,8 +1,7 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.CyclicMethodProto;
-import org.webswing.directdraw.proto.Directdraw.RadialGradientProto;
+import org.webswing.directdraw.proto.MessageWriter;
 import org.webswing.directdraw.util.DirectDrawUtils;
 
 import java.awt.Color;
@@ -16,26 +15,26 @@ public class RadialGradientConst extends ImmutableDrawConstantHolder<RadialGradi
   }
 
   @Override
-  public String getFieldName() {
-    return "radialGrad";
+  public int getFieldNumber() {
+    return 9;
   }
 
   @Override
-  public RadialGradientProto toMessage() {
-    RadialGradientProto.Builder model = RadialGradientProto.newBuilder();
-    model.setXCenter((int) value.getCenterPoint().getX());
-    model.setYCenter((int) value.getCenterPoint().getY());
-    model.setXFocus((int) value.getFocusPoint().getX());
-    model.setYFocus((int) value.getFocusPoint().getY());
-    model.setRadius((int) value.getRadius());
+  public byte[] toMessage() {
+    MessageWriter model = new MessageWriter(64);
+    model.sint32(1, (int) value.getCenterPoint().getX());
+    model.sint32(2, (int) value.getCenterPoint().getY());
+    model.sint32(3, (int) value.getFocusPoint().getX());
+    model.sint32(4, (int) value.getFocusPoint().getY());
+    model.sint32(5, (int) value.getRadius());
     for (Color color : value.getColors()) {
-      model.addColors(ColorConst.toRGBA(color));
+      model.fixed32(6, ColorConst.toRGBA(color));
     }
     for (float fraction : value.getFractions()) {
-      model.addFractions(fraction);
+      model.float32(7, fraction);
     }
-    model.setRepeat(CyclicMethodProto.valueOf(value.getCycleMethod().name()));
-    return model.build();
+    model.uint32(8, value.getCycleMethod().ordinal()); // same order as CyclicMethodProto
+    return model.toByteArray();
   }
 
   @Override

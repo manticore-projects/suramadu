@@ -1,38 +1,44 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.ArcProto;
-import org.webswing.directdraw.proto.Directdraw.ArcProto.ArcTypeProto;
+import org.webswing.directdraw.proto.MessageReader;
+import org.webswing.directdraw.proto.MessageWriter;
 
 import java.awt.geom.Arc2D;
 
-public class ArcConst extends MutableDrawConstantHolder<Arc2D, ArcProto> {
+public class ArcConst extends MutableDrawConstantHolder<Arc2D> {
+
+  private static final int ARC_TYPE = 7;
 
   public ArcConst(DirectDraw context, Arc2D value) {
     super(context, value);
   }
 
   @Override
-  public String getFieldName() {
-    return "arc";
+  public int getFieldNumber() {
+    return 14;
   }
 
   @Override
-  public ArcProto buildMessage(Arc2D value) {
-    ArcProto.Builder model = ArcProto.newBuilder();
-    model.setX((float) value.getX());
-    model.setY((float) value.getY());
-    model.setW((float) value.getWidth());
-    model.setH((float) value.getHeight());
-    model.setStart((float) value.getAngleStart());
-    model.setExtent((float) value.getAngleExtent());
-    model.setType(ArcTypeProto.valueOf(value.getArcType()));
-    return model.build();
+  protected byte[] buildMessage(Arc2D value) {
+    return new MessageWriter().float32(1, (float) value.getX()).float32(2, (float) value.getY())
+        .float32(3, (float) value.getWidth()).float32(4, (float) value.getHeight())
+        .float32(5, (float) value.getAngleStart()).float32(6, (float) value.getAngleExtent())
+        .uint32(ARC_TYPE, value.getArcType()).toByteArray();
   }
 
   @Override
   public Arc2D getValue() {
-    return new Arc2D.Float(message.getX(), message.getY(), message.getW(), message.getH(),
-        message.getStart(), message.getExtent(), message.getType().getNumber());
+    float[] v = new float[6];
+    int type = Arc2D.OPEN;
+    MessageReader in = new MessageReader(message);
+    while (in.next()) {
+      if (in.field() == ARC_TYPE) {
+        type = in.varint();
+      } else {
+        v[in.field() - 1] = in.float32();
+      }
+    }
+    return new Arc2D.Float(v[0], v[1], v[2], v[3], v[4], v[5], type);
   }
 }

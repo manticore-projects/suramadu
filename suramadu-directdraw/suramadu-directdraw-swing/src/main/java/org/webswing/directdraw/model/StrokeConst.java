@@ -1,9 +1,7 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.StrokeProto;
-import org.webswing.directdraw.proto.Directdraw.StrokeProto.StrokeCapProto;
-import org.webswing.directdraw.proto.Directdraw.StrokeProto.StrokeJoinProto;
+import org.webswing.directdraw.proto.MessageWriter;
 
 import java.awt.BasicStroke;
 
@@ -14,23 +12,21 @@ public class StrokeConst extends ImmutableDrawConstantHolder<BasicStroke> {
   }
 
   @Override
-  public String getFieldName() {
-    return "stroke";
+  public int getFieldNumber() {
+    return 15;
   }
 
   @Override
-  public StrokeProto toMessage() {
-    StrokeProto.Builder model = StrokeProto.newBuilder();
-    model.setWidth(value.getLineWidth());
-    model.setMiterLimit(value.getMiterLimit());
-    model.setJoin(StrokeJoinProto.valueOf(value.getLineJoin()));
-    model.setCap(StrokeCapProto.valueOf(value.getEndCap()));
-    model.setDashOffset(value.getDashPhase());
-    if (value.getDashArray() != null && value.getDashArray().length > 0) {
+  public byte[] toMessage() {
+    // the numbers for join and cap are those of BasicStroke
+    MessageWriter model = new MessageWriter().float32(1, value.getLineWidth())
+        .float32(2, value.getMiterLimit()).uint32(3, value.getLineJoin())
+        .uint32(4, value.getEndCap());
+    if (value.getDashArray() != null) {
       for (float d : value.getDashArray()) {
-        model.addDash(d);
+        model.float32(5, d);
       }
     }
-    return model.build();
+    return model.float32(6, value.getDashPhase()).toByteArray();
   }
 }

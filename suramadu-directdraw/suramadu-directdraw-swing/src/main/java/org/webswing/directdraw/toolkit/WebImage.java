@@ -2,9 +2,8 @@ package org.webswing.directdraw.toolkit;
 
 import org.webswing.directdraw.DirectDraw;
 import org.webswing.directdraw.model.*;
-import org.webswing.directdraw.proto.Directdraw.DrawConstantProto;
-import org.webswing.directdraw.proto.Directdraw.DrawInstructionProto.InstructionProto;
-import org.webswing.directdraw.proto.Directdraw.WebImageProto;
+import org.webswing.directdraw.proto.InstructionProto;
+import org.webswing.directdraw.proto.MessageWriter;
 import org.webswing.directdraw.util.DirectDrawUtils;
 import org.webswing.directdraw.util.DrawConstantPool;
 import org.webswing.directdraw.util.RenderUtil;
@@ -232,7 +231,7 @@ public class WebImage extends Image {
     return result;
   }
 
-  WebImageProto toMessageInternal(DirectDraw dd) {
+  byte[] toMessageInternal(DirectDraw dd) {
     DrawConstantPool constantPool = dd.getConstantPool();
     // Nested images (DRAW_WEBIMAGE) are encoded recursively from instruction.toMessage(dd) below.
     // Only the top-level frame may reset the overflow guard; see
@@ -248,15 +247,15 @@ public class WebImage extends Image {
     }
   }
 
-  private WebImageProto encode(DirectDraw dd, DrawConstantPool constantPool) {
-
-    WebImageProto.Builder webImageBuilder = WebImageProto.newBuilder();
+  private byte[] encode(DirectDraw dd, DrawConstantPool constantPool) {
 
     DirectDrawUtils.optimizeInstructions(dd, instructions);
 
     // build proto message — one reusable constant buffer instead of two fresh
     // ArrayLists per instruction
-    List<DrawConstantProto> constProtos = new ArrayList<>();
+    List<byte[]> constProtos = new ArrayList<>();
+    MessageWriter instructionFields = new MessageWriter(1024);
+    MessageWriter constantFields = new MessageWriter(1024);
     for (DrawInstruction instruction : instructions) {
       constProtos.clear();
       for (DrawConstant<?> cons : instruction) {
@@ -267,20 +266,20 @@ public class WebImage extends Image {
           cons.setId(id);
         }
       }
-      webImageBuilder.addAllConstants(constProtos);
-      webImageBuilder.addInstructions(instruction.toMessage(dd));
+      for (byte[] constProto : constProtos) {
+        constantFields.bytes(4, constProto);
+      }
+      instructionFields.bytes(3, instruction.toMessage(dd));
     }
     // Drain requested fonts ONCE. Fonts are requested at paint time (WebGraphics /
     // DrawInstructionFactory), so they are all queued before this method runs; the old
     // per-instruction drain was pure allocation churn and additionally missed fonts requested
-    // by the last instruction's constants (they only shipped with the NEXT frame). Protobuf
-    // field order is tag-based, so the position of fontFaces in the message is irrelevant.
+    // by the last instruction's constants (they only shipped with the NEXT frame).
     for (FontFaceConst fontConst : constantPool.registerRequestedFonts()) {
-      webImageBuilder.addFontFaces(fontConst.toMessage());
+      constantFields.bytes(5, fontConst.toMessage());
     }
-    webImageBuilder.setWidth(size.width);
-    webImageBuilder.setHeight(size.height);
-    return webImageBuilder.build();
+    return new MessageWriter(16).uint32(1, size.width).uint32(2, size.height)
+        .append(instructionFields).append(constantFields).toByteArray();
   }
 
   public void resetBeforeRepaint() {
@@ -302,7 +301,7 @@ public class WebImage extends Image {
     }
   }
 
-  public WebImageProto toMessage(DirectDraw dd) {
+  public byte[] toMessage(DirectDraw dd) {
     // toMessageInternal is executed from anonymous subclass' overriden
     // method created in 'extractReadOnlyWebImage' method
     throw new IllegalStateException(
@@ -338,7 +337,7 @@ public class WebImage extends Image {
     }
 
     @Override
-    public WebImageProto toMessage(DirectDraw dd) {
+    public byte[] toMessage(DirectDraw dd) {
       return toMessageInternal(dd);
     }
 

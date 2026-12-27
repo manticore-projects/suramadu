@@ -1,11 +1,12 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.CyclicMethodProto;
-import org.webswing.directdraw.proto.Directdraw.LinearGradientProto;
+import org.webswing.directdraw.proto.MessageWriter;
 
 import java.awt.Color;
 import java.awt.LinearGradientPaint;
+import java.awt.MultipleGradientPaint.CycleMethod;
+import java.awt.geom.Point2D;
 import java.util.Arrays;
 
 public class LinearGradientConst extends ImmutableDrawConstantHolder<LinearGradientPaint> {
@@ -15,25 +16,28 @@ public class LinearGradientConst extends ImmutableDrawConstantHolder<LinearGradi
   }
 
   @Override
-  public String getFieldName() {
-    return "linearGrad";
+  public int getFieldNumber() {
+    return 8;
   }
 
   @Override
-  public LinearGradientProto toMessage() {
-    LinearGradientProto.Builder model = LinearGradientProto.newBuilder();
-    model.setXStart((int) value.getStartPoint().getX());
-    model.setYStart((int) value.getStartPoint().getY());
-    model.setXEnd((int) value.getEndPoint().getX());
-    model.setYEnd((int) value.getEndPoint().getY());
-    for (Color color : value.getColors()) {
-      model.addColors(ColorConst.toRGBA(color));
+  public byte[] toMessage() {
+    return toMessage(value.getStartPoint(), value.getEndPoint(), value.getColors(),
+        value.getFractions(), value.getCycleMethod());
+  }
+
+  static byte[] toMessage(Point2D start, Point2D end, Color[] colors, float[] fractions,
+      CycleMethod repeat) {
+    MessageWriter model = new MessageWriter(64);
+    model.sint32(1, (int) start.getX()).sint32(2, (int) start.getY());
+    model.sint32(3, (int) end.getX()).sint32(4, (int) end.getY());
+    for (Color color : colors) {
+      model.fixed32(5, ColorConst.toRGBA(color));
     }
-    for (float fraction : value.getFractions()) {
-      model.addFractions(fraction);
+    for (float fraction : fractions) {
+      model.float32(6, fraction);
     }
-    model.setRepeat(CyclicMethodProto.valueOf(value.getCycleMethod().name()));
-    return model.build();
+    return model.uint32(7, repeat.ordinal()).toByteArray(); // same order as CyclicMethodProto
   }
 
   @Override

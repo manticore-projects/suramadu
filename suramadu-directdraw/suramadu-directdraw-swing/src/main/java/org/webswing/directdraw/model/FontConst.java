@@ -1,8 +1,7 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.FontProto;
-import org.webswing.directdraw.proto.Directdraw.FontProto.StyleProto;
+import org.webswing.directdraw.proto.MessageWriter;
 import org.webswing.directdraw.util.DirectDrawUtils;
 import org.webswing.directdraw.util.WebFontRegistry;
 
@@ -15,24 +14,24 @@ public class FontConst extends ImmutableDrawConstantHolder<Font> {
   }
 
   @Override
-  public String getFieldName() {
-    return "font";
+  public int getFieldNumber() {
+    return 7;
   }
 
   @Override
-  public FontProto toMessage() {
-    FontProto.Builder model = FontProto.newBuilder();
+  public byte[] toMessage() {
+    MessageWriter model = new MessageWriter(64);
     String fileName = getContext().getServices().getFileForFont(getValue());
-    model.setFamily(DirectDrawUtils.fontNameFromFile(fileName, getValue()));
-    // registry fonts are always shipped as font faces, even when fontConfig fonts are "provided"
-    model.setFontProvided(
-        Boolean.getBoolean(DirectDraw.FONTS_PROVIDED) && !WebFontRegistry.isKey(fileName));
-    model.setSize(value.getSize());
-    model.setStyle(StyleProto.valueOf(value.getStyle()));
+    model.bytes(1, utf8(DirectDrawUtils.fontNameFromFile(fileName, getValue())));
+    model.uint32(2, value.getStyle()); // the numbers are those of Font
+    model.uint32(3, value.getSize());
     if (value.isTransformed()) {
-      model.setTransform(new TransformConst(getContext(), value.getTransform()).toMessage());
+      model.bytes(4, new TransformConst(getContext(), value.getTransform()).toMessage());
     }
-    return model.build();
+    // registry fonts are always shipped as font faces, even when fontConfig fonts are "provided"
+    boolean provided =
+        Boolean.getBoolean(DirectDraw.FONTS_PROVIDED) && !WebFontRegistry.isKey(fileName);
+    return model.uint32(5, provided ? 1 : 0).toByteArray();
   }
 
 }

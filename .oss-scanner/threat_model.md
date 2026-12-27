@@ -11,11 +11,11 @@ Untrusted input enters via:
 - HTTP handlers: `WebswingServlet`, `GlobalUrlHandler`, REST handlers (`services/rest`),
   static/web resource handlers (`services/resources`) - path traversal, header/CRLF injection
 - WebSocket connections (`services/websocket`): Browser, Primary, Mirror, AdminConsole
-  connections and the protobuf messages in `suramadu-app-toolkit/src/main/protobuf`
+  connections and the protobuf messages in `suramadu-app-toolkit/src/main/protobuf`, decoded by
+  `ProtoReader` and `ProtoMapper`
 - File transfer (`services/files`): multipart upload to `file` (instanceId + files[]),
   downloads, local/server file-dialog modes
-- Authentication / tokens: `suramadu-server-security`, JWT handling (`jwt.proto`,
-  `security/proto/Jwt.java`), login session token claims
+- Authentication / tokens: `suramadu-server-security`, JWT handling (`jwt.proto`), login session token claims
 - Clipboard, keyboard and paste events forwarded into the application JVM
 - Browser side: `suramadu-server-frontend` and `suramadu-directdraw-javascript` render
   server-supplied content into the DOM/canvas (XSS, DOMPurify bypass)

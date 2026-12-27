@@ -6,7 +6,6 @@ dependencies {
     testImplementation project(':suramadu-app-services')
     testImplementation project(':suramadu-app-toolkit')
     testImplementation "tools.jackson.core:jackson-databind:${jacksonVersion}"
-    testImplementation "com.google.protobuf:protobuf-java:${protobufVersion}"
 }
 
 processResources.dependsOn 'npmBuild'

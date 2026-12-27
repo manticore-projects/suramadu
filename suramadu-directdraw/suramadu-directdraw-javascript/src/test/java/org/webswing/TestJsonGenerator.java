@@ -13,7 +13,6 @@ import javax.swing.RepaintManager;
 import javax.swing.SwingUtilities;
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -84,11 +83,10 @@ public class TestJsonGenerator {
           Graphics g2 = wi.getGraphics();
           start = System.currentTimeMillis();
           m.invoke(null, g2, j);
-          ByteArrayOutputStream baos = new ByteArrayOutputStream();
-          ((WebImage) wi).extractReadOnlyWebImage(true).toMessage(dd).writeTo(baos);
-          test.protoImg.add(encodeBytes(baos.toByteArray()));
+          byte[] message = ((WebImage) wi).extractReadOnlyWebImage(true).toMessage(dd);
+          test.protoImg.add(encodeBytes(message));
           test.protoRenderTime += (int) (System.currentTimeMillis() - start);
-          test.protoRenderSize += baos.size();
+          test.protoRenderSize += message.length;
           g2.dispose();
         }
       }

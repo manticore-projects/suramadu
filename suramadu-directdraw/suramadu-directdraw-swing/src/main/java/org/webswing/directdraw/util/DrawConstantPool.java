@@ -4,7 +4,7 @@ import org.webswing.directdraw.DirectDraw;
 import org.webswing.directdraw.model.DrawConstant;
 import org.webswing.directdraw.model.FontFaceConst;
 import org.webswing.directdraw.model.ImageConst;
-import org.webswing.directdraw.proto.Directdraw.DrawConstantProto;
+import org.webswing.directdraw.proto.MessageWriter;
 import org.webswing.directdraw.util.WebFontRegistry;
 
 import java.util.*;
@@ -63,7 +63,7 @@ public class DrawConstantPool {
     imgPool.startFrame();
   }
 
-  public int addToCache(List<DrawConstantProto> protos, DrawConstant<?> cons) {
+  public int addToCache(List<byte[]> protos, DrawConstant<?> cons) {
     if (cons instanceof ImageConst) {
       return addToCache(imgPool, protos, cons);
     } else {
@@ -71,21 +71,18 @@ public class DrawConstantPool {
     }
   }
 
-  private int addToCache(LRUDrawConstantPoolCache cache, List<DrawConstantProto> protos,
+  private int addToCache(LRUDrawConstantPoolCache cache, List<byte[]> protos,
       DrawConstant<?> cons) {
     // capacity growth is decided by the cache itself (never evicts an entry used in this frame)
     int thisId;
     if (!cache.contains(cons)) {
       DrawConstant<?> cacheEntry = cons.toCacheEntry();
       cache.getOrAdd(cacheEntry);
-      DrawConstantProto.Builder proto = DrawConstantProto.newBuilder();
-      if (cons.getFieldName() != null) {
-        proto.setField(
-            DrawConstantProto.Builder.getDescriptor().findFieldByName(cons.getFieldName()),
-            cons.toMessage());
+      MessageWriter proto = new MessageWriter().uint32(1, cacheEntry.getId());
+      if (cons.getFieldNumber() != 0) {
+        proto.bytes(cons.getFieldNumber(), cons.toMessage());
       }
-      proto.setId(cacheEntry.getId());
-      protos.add(proto.build());
+      protos.add(proto.toByteArray());
       thisId = cacheEntry.getId();
     } else {
       thisId = cache.getOrAdd(cons).getId();

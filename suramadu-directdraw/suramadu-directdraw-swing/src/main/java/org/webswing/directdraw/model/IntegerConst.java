@@ -13,12 +13,12 @@ public class IntegerConst extends DrawConstant<Integer> {
   }
 
   @Override
-  public String getFieldName() {
-    return null;
+  public int getFieldNumber() {
+    return 0;
   }
 
   @Override
-  public Object toMessage() {
+  public byte[] toMessage() {
     throw new UnsupportedOperationException();
   }
 

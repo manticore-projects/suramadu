@@ -1,11 +1,12 @@
 package org.webswing.directdraw.model;
 
-import com.google.protobuf.UnsafeByteOperations;
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.ImageProto;
+import org.webswing.directdraw.proto.MessageReader;
+import org.webswing.directdraw.proto.MessageWriter;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
 /**
@@ -70,17 +71,14 @@ public class ImageConst extends DrawConstant<byte[]> {
   }
 
   @Override
-  public String getFieldName() {
-    return "image";
+  public int getFieldNumber() {
+    return 3;
   }
 
   @Override
-  public ImageProto toMessage() {
-    ImageProto.Builder model = ImageProto.newBuilder();
-    // unsafeWrap: the PNG byte[] is produced here and never mutated afterwards,
-    // so the defensive copy of ByteString.copyFrom is pure waste.
-    model.setData(UnsafeByteOperations.unsafeWrap(pngBytes()));
-    return model.build();
+  public byte[] toMessage() {
+    byte[] bytes = pngBytes();
+    return new MessageWriter(bytes.length + 8).bytes(1, bytes).toByteArray();
   }
 
   @Override
@@ -98,9 +96,11 @@ public class ImageConst extends DrawConstant<byte[]> {
     return new ImageConst(getContext(), this.hash);
   }
 
-  public static BufferedImage getValue(ImageProto proto) {
+  static BufferedImage getValue(byte[] message) {
     try {
-      return ImageIO.read(proto.getData().newInput());
+      MessageReader in = new MessageReader(message);
+      in.next();
+      return ImageIO.read(new ByteArrayInputStream(in.bytes()));
     } catch (IOException e) {
       e.printStackTrace();
     }

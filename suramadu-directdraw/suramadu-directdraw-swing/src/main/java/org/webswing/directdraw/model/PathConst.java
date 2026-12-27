@@ -1,43 +1,44 @@
 package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
-import org.webswing.directdraw.proto.Directdraw.PathProto;
-import org.webswing.directdraw.proto.Directdraw.PathProto.SegmentTypeProto;
+import org.webswing.directdraw.proto.MessageReader;
+import org.webswing.directdraw.proto.MessageWriter;
 
 import java.awt.Shape;
 import java.awt.geom.Path2D;
 import java.awt.geom.PathIterator;
-import java.util.List;
 
-public class PathConst extends MutableDrawConstantHolder<Shape, PathProto> {
+public class PathConst extends MutableDrawConstantHolder<Shape> {
+
+  private static final int WINDING_ODD = 1;
+  private static final int TYPE = 2;
+  private static final int POINTS = 3;
 
   public PathConst(DirectDraw context, Shape value) {
     super(context, value);
   }
 
   @Override
-  public String getFieldName() {
-    return "path";
+  public int getFieldNumber() {
+    return 6;
   }
 
   @Override
-  public PathProto buildMessage(Shape value) {
-    PathProto.Builder model = PathProto.newBuilder();
+  protected byte[] buildMessage(Shape value) {
     PathIterator iterator = value.getPathIterator(null);
-    if (iterator != null) {
-      model.setWindingOdd(iterator.getWindingRule() == PathIterator.WIND_EVEN_ODD);
-      double[] points = new double[6];
-      while (!iterator.isDone()) {
-        int type = iterator.currentSegment(points);
-        int pointCount = getPointCount(type);
-        model.addType(SegmentTypeProto.valueOf(type));
-        for (int i = 0; i < pointCount; i++) {
-          model.addPoints((float) points[i]);
-        }
-        iterator.next();
+    MessageWriter model = new MessageWriter();
+    MessageWriter coordinates = new MessageWriter();
+    model.uint32(WINDING_ODD, iterator.getWindingRule() == PathIterator.WIND_EVEN_ODD ? 1 : 0);
+    double[] points = new double[6];
+    while (!iterator.isDone()) {
+      int type = iterator.currentSegment(points); // the numbers are those of PathIterator
+      model.uint32(TYPE, type);
+      for (int i = 0; i < getPointCount(type); i++) {
+        coordinates.float32(POINTS, (float) points[i]);
       }
+      iterator.next();
     }
-    return model.build();
+    return model.append(coordinates).toByteArray();
   }
 
   private int getPointCount(int segmentType) {
@@ -57,34 +58,31 @@ public class PathConst extends MutableDrawConstantHolder<Shape, PathProto> {
 
   @Override
   public Shape getValue() {
-    Path2D.Float path = new Path2D.Float(
-        message.getWindingOdd() ? PathIterator.WIND_EVEN_ODD : PathIterator.WIND_NON_ZERO);
-    List<Float> pts = message.getPointsList();
-    int offset = 0;
-    for (SegmentTypeProto type : message.getTypeList()) {
-      int pointCount = type == SegmentTypeProto.CLOSE ? 0
-          : type == SegmentTypeProto.MOVE || type == SegmentTypeProto.LINE ? 2
-              : type == SegmentTypeProto.QUAD ? 4 : type == SegmentTypeProto.CUBIC ? 6 : 0;
-      switch (type) {
-        case MOVE:
-          path.moveTo(pts.get(offset), pts.get(offset + 1));
-          break;
-        case LINE:
-          path.lineTo(pts.get(offset), pts.get(offset + 1));
-          break;
-        case QUAD:
-          path.quadTo(pts.get(offset), pts.get(offset + 1), pts.get(offset + 2),
-              pts.get(offset + 3));
-          break;
-        case CUBIC:
-          path.curveTo(pts.get(offset), pts.get(offset + 1), pts.get(offset + 2),
-              pts.get(offset + 3), pts.get(offset + 4), pts.get(offset + 5));
-          break;
-        case CLOSE:
-          path.closePath();
-          break;
+    Path2D.Float path = new Path2D.Float();
+    int[] types = new int[message.length / 2]; // a type takes two bytes, a coordinate five
+    float[] pts = new float[message.length / 5];
+    int typeCount = 0;
+    int pointCount = 0;
+    MessageReader in = new MessageReader(message);
+    while (in.next()) {
+      switch (in.field()) {
+        case WINDING_ODD -> path.setWindingRule(
+            in.varint() == 1 ? PathIterator.WIND_EVEN_ODD : PathIterator.WIND_NON_ZERO);
+        case TYPE -> types[typeCount++] = in.varint();
+        default -> pts[pointCount++] = in.float32();
       }
-      offset += pointCount;
+    }
+    int p = 0;
+    for (int i = 0; i < typeCount; i++) {
+      switch (types[i]) {
+        case PathIterator.SEG_MOVETO -> path.moveTo(pts[p], pts[p + 1]);
+        case PathIterator.SEG_LINETO -> path.lineTo(pts[p], pts[p + 1]);
+        case PathIterator.SEG_QUADTO -> path.quadTo(pts[p], pts[p + 1], pts[p + 2], pts[p + 3]);
+        case PathIterator.SEG_CUBICTO -> path.curveTo(pts[p], pts[p + 1], pts[p + 2], pts[p + 3],
+            pts[p + 4], pts[p + 5]);
+        default -> path.closePath();
+      }
+      p += getPointCount(types[i]);
     }
     return path;
   }

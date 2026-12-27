@@ -62,7 +62,7 @@ jobs:
             --exclude 'node_modules' \
             --exclude 'target' \
             --exclude 'dist' \
-            --exclude '**/proto/**' \
+            --exclude '**/webapp/**/proto/**' \
             --exclude '**/*.min.js'
 
       # Semgrep writes nosemgrep-suppressed findings into the SARIF anyway (marked with

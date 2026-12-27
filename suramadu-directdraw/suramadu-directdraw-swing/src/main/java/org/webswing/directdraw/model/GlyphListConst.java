@@ -2,7 +2,6 @@ package org.webswing.directdraw.model;
 
 import org.webswing.directdraw.DirectDraw;
 import org.webswing.directdraw.model.GlyphListConst.StringConstValue;
-import org.webswing.directdraw.proto.Directdraw.DrawConstantProto;
 import org.webswing.directdraw.util.DirectDrawUtils;
 import org.webswing.directdraw.util.DrawConstantPool;
 import sun.font.GlyphList;
@@ -22,7 +21,7 @@ public class GlyphListConst extends CompositeDrawConstantHolder<StringConstValue
   }
 
   @Override
-  public void expandAndCacheConstants(List<DrawConstantProto> protos, DrawConstantPool cache) {
+  public void expandAndCacheConstants(List<byte[]> protos, DrawConstantPool cache) {
     char[] chars = new char[value.string.length()];
     value.string.getChars(0, value.string.length(), chars, 0);
     int[] pts = new int[2 * chars.length]; // (x,y) location per char

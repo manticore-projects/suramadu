@@ -100,10 +100,7 @@ jobs:
               - 'suramadu-modpatch/**'
 
               # Generated and vendored code
-              - '**/proto/**'
-              - '**/*Proto.java'
-              - '**/*ProtoIn.java'
-              - '**/*ProtoOut.java'
+              - '**/webapp/**/proto/**'
               - '**/node_modules/**'
               - '**/*.min.js'
 
