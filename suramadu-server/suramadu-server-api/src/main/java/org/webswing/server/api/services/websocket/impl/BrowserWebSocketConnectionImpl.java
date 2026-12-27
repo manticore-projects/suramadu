@@ -120,6 +120,10 @@ public class BrowserWebSocketConnectionImpl extends AbstractWebSocketConnection
       }
       BrowserToServerFrameMsgIn frame = (BrowserToServerFrameMsgIn) frameWithLength.left();
 
+      if (frame.getPing() != null) {
+        sendMessage(ServerToBrowserFrameMsgOut.pong(frame.getPing()));
+      }
+
       boolean currentInstance = instance != null && uuid().equals(instance.getConnectionId());
 
       if (frame.getHandshake() != null) {
@@ -142,7 +146,9 @@ public class BrowserWebSocketConnectionImpl extends AbstractWebSocketConnection
       }
 
       instance.getFlightRecorder().received(frameWithLength.right());
-      instance.handleBrowserMessage(frame);
+      if (frame.getPing() == null || frame.getTimestamps() != null) {
+        instance.handleBrowserMessage(frame);
+      }
 
       sessionPoolHolderService.logStatValue(instance.getInstanceId(), path,
           StatisticsLogger.INBOUND_SIZE_METRIC, frameWithLength.right());
@@ -214,7 +220,9 @@ public class BrowserWebSocketConnectionImpl extends AbstractWebSocketConnection
         // not yet connected
         return;
       }
-      instance.getFlightRecorder().sent(encoded, msgOut.getAppFrameMsgOut());
+      if (msgOut.getPong() == null) { // would count as activity
+        instance.getFlightRecorder().sent(encoded, msgOut.getAppFrameMsgOut());
+      }
       sessionPoolHolderService.logStatValue(instance.getInstanceId(), path,
           StatisticsLogger.OUTBOUND_SIZE_METRIC, encoded.length);
     } catch (IOException e) {

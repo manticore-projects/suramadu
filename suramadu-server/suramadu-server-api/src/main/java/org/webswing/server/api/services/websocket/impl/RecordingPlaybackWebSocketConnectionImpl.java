@@ -113,6 +113,9 @@ public class RecordingPlaybackWebSocketConnectionImpl extends AbstractWebSocketC
       }
       BrowserToServerFrameMsgIn frame = (BrowserToServerFrameMsgIn) frameWithLength.left();
 
+      if (frame != null && frame.getPing() != null) {
+        sendMessage(ServerToBrowserFrameMsgOut.pong(frame.getPing()));
+      }
       if (frame != null && frame.getPlayback() != null) {
         playback.handlePlaybackControl(frame.getPlayback());
       }

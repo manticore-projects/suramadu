@@ -16,6 +16,7 @@ export const socketInjectable = {
     reTrySession: 'webswing.reTrySession' as const,
     startPing: 'ping.start' as const,
     disposePing: 'ping.dispose' as const,
+    pong: 'ping.pong' as const,
     repaint: 'base.repaint' as const,
 };
 
@@ -24,6 +25,7 @@ export interface ISocketService {
     'socket.send': (message: AppFrameIn) => void,
     'socket.sendHandshake': (handshake: HandshakeMessage) => void,
     'socket.sendTimestamp': (timestamp: TimestampsMessage) => void,
+    'socket.sendPing': (ping: number, latency?: number) => void,
     'socket.sendPlaybackCommand': (command: PlaybackCommandMessage) => void,
     'socket.sendSimpleEvent': (event: SimpleEventMessage) => void,
     'socket.instanceId': () => string | undefined,
@@ -63,6 +65,7 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
             'socket.send': this.send,
             'socket.sendHandshake': this.sendHandshake,
             'socket.sendTimestamp': this.sendTimestamp,
+            'socket.sendPing': this.sendPing,
             'socket.sendPlaybackCommand': this.sendPlaybackCommand,
             'socket.sendSimpleEvent': this.sendSimpleEvent,
             'socket.instanceId': this.getInstanceId,
@@ -105,6 +108,19 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
     public sendTimestamp(timestamps: TimestampsMessage) {
         const appFrameProto = serverBrowserFrameProto.BrowserToServerFrameMsgInProto.create();
         appFrameProto.timestamps = [timestamps];
+        this.sendAppFrame(appFrameProto);
+    }
+    
+    /** The server answers with a pong of the same number. */
+    public sendPing(ping: number, latency?: number) {
+        if (!this.socketOpen) {
+            return;
+        }
+        const appFrameProto = serverBrowserFrameProto.BrowserToServerFrameMsgInProto.create();
+        appFrameProto.ping = ping;
+        if (latency != null) {
+            appFrameProto.timestamps = [{ ping: latency }];
+        }
         this.sendAppFrame(appFrameProto);
     }
     
@@ -221,6 +237,11 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
             try {
                 const frame: SocketFrameMessage = this.decodeResponse(event.data);
                 let data: AppFrame = {};
+
+                if (frame.pong != null) {
+                    this.api.pong(frame.pong);
+                    return;
+                }
 
                 if (frame.connectionInfo != null) {
                     // tslint:disable-next-line: no-console

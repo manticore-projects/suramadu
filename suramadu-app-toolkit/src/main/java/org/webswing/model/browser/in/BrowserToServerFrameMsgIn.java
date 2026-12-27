@@ -18,6 +18,7 @@ public class BrowserToServerFrameMsgIn implements MsgIn {
   private List<TimestampsMsgIn> timestamps;
   private List<SimpleEventMsgIn> events;
   private PlaybackCommandMsgIn playback;
+  private Integer ping;
 
   private byte[] appFrameMsgIn;
 
@@ -59,6 +60,15 @@ public class BrowserToServerFrameMsgIn implements MsgIn {
 
   public void setPlayback(PlaybackCommandMsgIn playback) {
     this.playback = playback;
+  }
+
+  /** Number of a ping, null if the frame is none. */
+  public Integer getPing() {
+    return ping;
+  }
+
+  public void setPing(Integer ping) {
+    this.ping = ping;
   }
 
 }

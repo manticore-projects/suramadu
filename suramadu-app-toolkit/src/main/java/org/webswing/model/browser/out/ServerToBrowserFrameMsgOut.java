@@ -13,6 +13,8 @@ public class ServerToBrowserFrameMsgOut implements MsgOut {
 
   private ConnectionInfoMsgOut connectionInfo;
 
+  private Integer pong;
+
   public byte[] getAppFrameMsgOut() {
     return appFrameMsgOut;
   }
@@ -27,6 +29,22 @@ public class ServerToBrowserFrameMsgOut implements MsgOut {
 
   public void setConnectionInfo(ConnectionInfoMsgOut connectionInfo) {
     this.connectionInfo = connectionInfo;
+  }
+
+  public Integer getPong() {
+    return pong;
+  }
+
+  /** The answer to a ping, to be sent without further processing. */
+  public static ServerToBrowserFrameMsgOut pong(Integer ping) {
+    ServerToBrowserFrameMsgOut msgOut = new ServerToBrowserFrameMsgOut();
+    msgOut.setPong(ping);
+    return msgOut;
+  }
+
+  /** Answers the ping with this number. */
+  public void setPong(Integer pong) {
+    this.pong = pong;
   }
 
 }

@@ -12,6 +12,7 @@ message BrowserToServerFrameMsgInProto {
 	repeated commonProto.TimestampsMsgInProto timestamps = 3;
 	repeated commonProto.SimpleEventMsgInProto events = 4;
 	optional PlaybackCommandMsgInProto playback = 5;
+	optional uint32 ping = 6; // the server returns this number as pong
 }
 
 message PlaybackCommandMsgInProto {
@@ -32,6 +33,7 @@ message PlaybackCommandMsgInProto {
 message ServerToBrowserFrameMsgOutProto {
 	optional bytes appFrameMsgOut = 1;
 	optional ConnectionInfoMsgOutProto connectionInfo = 2;
+	optional uint32 pong = 3;
 }
 
 message ConnectionInfoMsgOutProto {

@@ -142,6 +142,13 @@ public class AdminConsoleBrowserMirrorWebSocketConnectionImpl implements MirrorW
         return;
       }
 
+      if (msgIn.getPing() != null) {
+        sendMessage(ServerToBrowserFrameMsgOut.pong(msgIn.getPing()));
+        if (msgIn.getTimestamps() == null) {
+          return;
+        }
+      }
+
       instance.handleBrowserMessage(msgIn);
     } catch (IOException e) {
       log.error("Could not decode BrowserToServerFrameMsgIn from admin console mirror msg [{}]!",

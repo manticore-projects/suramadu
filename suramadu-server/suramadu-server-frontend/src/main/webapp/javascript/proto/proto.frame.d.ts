@@ -20,6 +20,9 @@ export namespace serverBrowserFrameProto {
 
         /** BrowserToServerFrameMsgInProto playback */
         playback?: (serverBrowserFrameProto.IPlaybackCommandMsgInProto|null);
+
+        /** BrowserToServerFrameMsgInProto ping */
+        ping?: (number|null);
     }
 
     /** Represents a BrowserToServerFrameMsgInProto. */
@@ -45,6 +48,9 @@ export namespace serverBrowserFrameProto {
 
         /** BrowserToServerFrameMsgInProto playback. */
         public playback?: (serverBrowserFrameProto.IPlaybackCommandMsgInProto|null);
+
+        /** BrowserToServerFrameMsgInProto ping. */
+        public ping: number;
 
         /**
          * Creates a new BrowserToServerFrameMsgInProto instance using the specified properties.
@@ -194,6 +200,9 @@ export namespace serverBrowserFrameProto {
 
         /** ServerToBrowserFrameMsgOutProto connectionInfo */
         connectionInfo?: (serverBrowserFrameProto.IConnectionInfoMsgOutProto|null);
+
+        /** ServerToBrowserFrameMsgOutProto pong */
+        pong?: (number|null);
     }
 
     /** Represents a ServerToBrowserFrameMsgOutProto. */
@@ -210,6 +219,9 @@ export namespace serverBrowserFrameProto {
 
         /** ServerToBrowserFrameMsgOutProto connectionInfo. */
         public connectionInfo?: (serverBrowserFrameProto.IConnectionInfoMsgOutProto|null);
+
+        /** ServerToBrowserFrameMsgOutProto pong. */
+        public pong: number;
 
         /**
          * Creates a new ServerToBrowserFrameMsgOutProto instance using the specified properties.

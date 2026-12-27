@@ -1,9 +1,8 @@
 import { ModuleDef } from "./suramadu-inject";
-import { fixConnectionUrl } from "./suramadu-util";
 
 export const pingInjectable = {
     cfg: 'webswing.config' as const,
-    sendTimestamp: 'socket.sendTimestamp' as const,
+    sendPing: 'socket.sendPing' as const,
     showWarning: 'dialog.showNetworkBar' as const,
     hideWarning: 'dialog.hideNetworkBar' as const,
     dialogContent: 'dialog.content' as const
@@ -12,18 +11,27 @@ export const pingInjectable = {
 export interface IPingService {
     'ping.mutePingWarning': (severity: number) => void,
     'ping.start': () => void,
-    'ping.dispose': () => void
+    'ping.dispose': () => void,
+    'ping.pong': (ping: number) => void
 }
 
-interface IPingMessage {
-    result: string;
+/** What became of a ping. */
+interface IPingResult {
+    timeout?: boolean;
     latency: number;
 }
 
+/**
+ * Measures the round trip to the server over the connection of the session, and warns if it is slow
+ * or gone. A ping is overdue when the next one is due.
+ */
 export class PingModule extends ModuleDef<typeof pingInjectable, IPingService> {
     private intervalHandle?: number | null;
-    private worker?: Worker;
-    private ping?: IPingMessage[];
+    private results: IPingResult[] = [];
+    private lastPing = 0;
+    private sentAt = 0;
+    private answered = true;
+    private latency?: number;
     private severity?: number;
     private mute?: number;
     private count = 6;
@@ -45,7 +53,8 @@ export class PingModule extends ModuleDef<typeof pingInjectable, IPingService> {
         return {
             'ping.mutePingWarning': this.mutePingWarning,
             'ping.start': this.start,
-            'ping.dispose': this.dispose
+            'ping.dispose': this.dispose,
+            'ping.pong': this.pong
         }
     }
 
@@ -54,56 +63,65 @@ export class PingModule extends ModuleDef<typeof pingInjectable, IPingService> {
     }
 
     public start() {
-        if(!this.worker){
+        if (this.intervalHandle == null) {
             this.mute = 0;
-            this.ping = getArrayWithLimitedLength(this.count);
-            const connectionUrl = fixConnectionUrl(this.api.cfg.connectionUrl);
-            const blobURL = URL.createObjectURL(new Blob(['onmessage=(', PingMonitor.toString(), ')("' + connectionUrl + '",' + this.interval + ')'], { type: 'application/javascript' }));
-            this.worker = new Worker(blobURL);
-            this.worker.onmessage = (e) => {
-                const p: IPingMessage = JSON.parse(e.data);
-                this.ping?.push(p);
-                if (p.result === 'ok') {
-                    this.api.sendTimestamp({
-                        ping: p.latency
-                    });
-                    // first success after offline status - clear pings
-                    if (this.severity === 2) {
-                        this.ping = getArrayWithLimitedLength(this.count);
-                    }
-                }
-                this.evaluateNetworkStatus();
-            };
-            this.intervalHandle = setInterval(() => {
-                this.worker?.postMessage('doPing');
-            }, this.interval * 1000);
+            this.results = [];
+            this.answered = true;
+            this.latency = undefined;
+            this.intervalHandle = setInterval(() => this.ping(), this.interval * 1000);
         }
     }
 
     public dispose() {
-        if (this.worker != null) {
-            this.worker.terminate();
-            this.worker=undefined;
-        }
         if (this.intervalHandle != null) {
             clearInterval(this.intervalHandle);
             this.intervalHandle = null;
         }
+    }
 
+    public pong(ping: number) {
+        if (ping !== this.lastPing || this.answered) {
+            return; // overdue
+        }
+        this.answered = true;
+        this.latency = Math.round(performance.now() - this.sentAt);
+        // first success after offline status - clear pings
+        if (this.severity === 2) {
+            this.results = [];
+        }
+        this.add({ latency: this.latency });
+    }
+
+    private ping() {
+        if (!this.answered) {
+            this.add({ timeout: true, latency: this.interval * 1000 });
+        }
+        this.lastPing++;
+        this.answered = false;
+        this.sentAt = performance.now();
+        // the server gets the latency with the next ping, which saves a message
+        this.api.sendPing(this.lastPing, this.latency);
+        this.latency = undefined;
+    }
+
+    private add(result: IPingResult) {
+        this.results.push(result);
+        if (this.results.length > this.count) {
+            this.results.shift();
+        }
+        this.evaluateNetworkStatus();
     }
 
     private evaluateNetworkStatus() {
         let msg = null;
         let warns = 0;
         let fails = 0;
-        if (this.ping) {
-            for (const p of this.ping) {
-                if ("error" === p.result || "timeout" === p.result) {
-                    warns++;
-                    fails++;
-                } else if (p.latency > this.maxLatency) {
-                    warns++;
-                }
+        for (const result of this.results) {
+            if (result.timeout) {
+                warns++;
+                fails++;
+            } else if (result.latency > this.maxLatency) {
+                warns++;
             }
         }
         if (fails === this.count) {
@@ -123,48 +141,4 @@ export class PingModule extends ModuleDef<typeof pingInjectable, IPingService> {
         }
     }
 
-}
-
-function getArrayWithLimitedLength(length: number) {
-    const array = new Array();
-    array.push = function () {
-        if (this.length >= length) {
-            this.shift();
-        }
-        return Array.prototype.push.apply(this, arguments as any);
-    }
-    return array;
-}
-
-function PingMonitor(connectionUrl: string, is: number) {
-    const interval = is * 1000;
-
-    function ping() {
-        const startTime = new Date().getTime();
-        const oReq = new XMLHttpRequest();
-        oReq.addEventListener("load", () => {
-            result("ok", (new Date().getTime() - startTime));
-        });
-        oReq.addEventListener("error", () => {
-            result("error", (new Date().getTime() - startTime));
-        });
-        oReq.addEventListener("timeout", () => {
-            result("timeout", (new Date().getTime() - startTime));
-        });
-        oReq.open("GET", connectionUrl + "rest/ping");
-        oReq.timeout = interval;
-        oReq.send();
-    }
-
-    function result(status: string, ms: number) {
-        const pingMessage = { result: status, latency: ms }
-        postMessage(JSON.stringify(pingMessage), undefined as any); // webworker postMessage does not define second param
-    }
-
-
-    return function onmessage(msg: MessageEvent) {
-        if (msg.data === 'doPing') {
-            ping();
-        }
-    }
 }

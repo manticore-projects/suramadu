@@ -29,6 +29,7 @@ $root.serverBrowserFrameProto = (function() {
          * @property {Array.<commonProto.ITimestampsMsgInProto>|null} [timestamps] BrowserToServerFrameMsgInProto timestamps
          * @property {Array.<commonProto.ISimpleEventMsgInProto>|null} [events] BrowserToServerFrameMsgInProto events
          * @property {serverBrowserFrameProto.IPlaybackCommandMsgInProto|null} [playback] BrowserToServerFrameMsgInProto playback
+         * @property {number|null} [ping] BrowserToServerFrameMsgInProto ping
          */
 
         /**
@@ -89,6 +90,14 @@ $root.serverBrowserFrameProto = (function() {
         BrowserToServerFrameMsgInProto.prototype.playback = null;
 
         /**
+         * BrowserToServerFrameMsgInProto ping.
+         * @member {number} ping
+         * @memberof serverBrowserFrameProto.BrowserToServerFrameMsgInProto
+         * @instance
+         */
+        BrowserToServerFrameMsgInProto.prototype.ping = 0;
+
+        /**
          * Creates a new BrowserToServerFrameMsgInProto instance using the specified properties.
          * @function create
          * @memberof serverBrowserFrameProto.BrowserToServerFrameMsgInProto
@@ -128,6 +137,8 @@ $root.serverBrowserFrameProto = (function() {
                     $root.commonProto.SimpleEventMsgInProto.encode(message.events[i], writer.uint32(/* id 4, wireType 2 =*/34).fork(), q + 1).ldelim();
             if (message.playback != null && Object.hasOwnProperty.call(message, "playback"))
                 $root.serverBrowserFrameProto.PlaybackCommandMsgInProto.encode(message.playback, writer.uint32(/* id 5, wireType 2 =*/42).fork(), q + 1).ldelim();
+            if (message.ping != null && Object.hasOwnProperty.call(message, "ping"))
+                writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.ping);
             return writer;
         };
 
@@ -187,6 +198,10 @@ $root.serverBrowserFrameProto = (function() {
                     }
                 case 5: {
                         message.playback = $root.serverBrowserFrameProto.PlaybackCommandMsgInProto.decode(reader, reader.uint32(), undefined, long + 1);
+                        break;
+                    }
+                case 6: {
+                        message.ping = reader.uint32();
                         break;
                     }
                 default:
@@ -255,6 +270,8 @@ $root.serverBrowserFrameProto = (function() {
                     throw TypeError(".serverBrowserFrameProto.BrowserToServerFrameMsgInProto.playback: object expected");
                 message.playback = $root.serverBrowserFrameProto.PlaybackCommandMsgInProto.fromObject(object.playback, long + 1);
             }
+            if (object.ping != null)
+                message.ping = object.ping >>> 0;
             return message;
         };
 
@@ -289,6 +306,7 @@ $root.serverBrowserFrameProto = (function() {
                 }
                 object.handshake = null;
                 object.playback = null;
+                object.ping = 0;
             }
             if (message.appFrameMsgIn != null && Object.hasOwnProperty.call(message, "appFrameMsgIn"))
                 object.appFrameMsgIn = options.bytes === String ? $util.base64.encode(message.appFrameMsgIn, 0, message.appFrameMsgIn.length) : options.bytes === Array ? Array.prototype.slice.call(message.appFrameMsgIn) : message.appFrameMsgIn;
@@ -306,6 +324,8 @@ $root.serverBrowserFrameProto = (function() {
             }
             if (message.playback != null && Object.hasOwnProperty.call(message, "playback"))
                 object.playback = $root.serverBrowserFrameProto.PlaybackCommandMsgInProto.toObject(message.playback, options, q + 1);
+            if (message.ping != null && Object.hasOwnProperty.call(message, "ping"))
+                object.ping = message.ping;
             return object;
         };
 
@@ -590,6 +610,7 @@ $root.serverBrowserFrameProto = (function() {
          * @interface IServerToBrowserFrameMsgOutProto
          * @property {Uint8Array|null} [appFrameMsgOut] ServerToBrowserFrameMsgOutProto appFrameMsgOut
          * @property {serverBrowserFrameProto.IConnectionInfoMsgOutProto|null} [connectionInfo] ServerToBrowserFrameMsgOutProto connectionInfo
+         * @property {number|null} [pong] ServerToBrowserFrameMsgOutProto pong
          */
 
         /**
@@ -624,6 +645,14 @@ $root.serverBrowserFrameProto = (function() {
         ServerToBrowserFrameMsgOutProto.prototype.connectionInfo = null;
 
         /**
+         * ServerToBrowserFrameMsgOutProto pong.
+         * @member {number} pong
+         * @memberof serverBrowserFrameProto.ServerToBrowserFrameMsgOutProto
+         * @instance
+         */
+        ServerToBrowserFrameMsgOutProto.prototype.pong = 0;
+
+        /**
          * Creates a new ServerToBrowserFrameMsgOutProto instance using the specified properties.
          * @function create
          * @memberof serverBrowserFrameProto.ServerToBrowserFrameMsgOutProto
@@ -655,6 +684,8 @@ $root.serverBrowserFrameProto = (function() {
                 writer.uint32(/* id 1, wireType 2 =*/10).bytes(message.appFrameMsgOut);
             if (message.connectionInfo != null && Object.hasOwnProperty.call(message, "connectionInfo"))
                 $root.serverBrowserFrameProto.ConnectionInfoMsgOutProto.encode(message.connectionInfo, writer.uint32(/* id 2, wireType 2 =*/18).fork(), q + 1).ldelim();
+            if (message.pong != null && Object.hasOwnProperty.call(message, "pong"))
+                writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.pong);
             return writer;
         };
 
@@ -700,6 +731,10 @@ $root.serverBrowserFrameProto = (function() {
                         message.connectionInfo = $root.serverBrowserFrameProto.ConnectionInfoMsgOutProto.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
+                case 3: {
+                        message.pong = reader.uint32();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -741,6 +776,8 @@ $root.serverBrowserFrameProto = (function() {
                     throw TypeError(".serverBrowserFrameProto.ServerToBrowserFrameMsgOutProto.connectionInfo: object expected");
                 message.connectionInfo = $root.serverBrowserFrameProto.ConnectionInfoMsgOutProto.fromObject(object.connectionInfo, long + 1);
             }
+            if (object.pong != null)
+                message.pong = object.pong >>> 0;
             return message;
         };
 
@@ -770,11 +807,14 @@ $root.serverBrowserFrameProto = (function() {
                         object.appFrameMsgOut = $util.newBuffer(object.appFrameMsgOut);
                 }
                 object.connectionInfo = null;
+                object.pong = 0;
             }
             if (message.appFrameMsgOut != null && Object.hasOwnProperty.call(message, "appFrameMsgOut"))
                 object.appFrameMsgOut = options.bytes === String ? $util.base64.encode(message.appFrameMsgOut, 0, message.appFrameMsgOut.length) : options.bytes === Array ? Array.prototype.slice.call(message.appFrameMsgOut) : message.appFrameMsgOut;
             if (message.connectionInfo != null && Object.hasOwnProperty.call(message, "connectionInfo"))
                 object.connectionInfo = $root.serverBrowserFrameProto.ConnectionInfoMsgOutProto.toObject(message.connectionInfo, options, q + 1);
+            if (message.pong != null && Object.hasOwnProperty.call(message, "pong"))
+                object.pong = message.pong;
             return object;
         };
 
