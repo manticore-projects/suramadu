@@ -434,6 +434,22 @@ A downloaded file can open in its program by itself, see
 
 ---
 
+## Fonts
+
+DirectDraw sends the application's fonts to the browser, so text is drawn there. The browser keeps them for later sessions, in its own storage per server address. This works without any setting and without changes to the application. A returning user receives only a short reference; a changed font has a new checksum and is sent again.
+
+- Fonts that weren't used for 90 days are removed, and at most 32 MB are kept.
+- Where the browser doesn't allow storage, fonts are sent in every session, as before.
+- While a session is mirrored or recorded, fonts are sent completely.
+
+**Smaller first download with WOFF2 (optional).** Put a WOFF2 copy next to the TrueType file configured in `fontConfig`, with the same name: `Roboto-Regular.ttf` and `Roboto-Regular.woff2`. Java keeps using the TrueType file, the browser gets the WOFF2 file, about 35–45% of the size. The tool is part of the `woff2` package:
+
+```bash
+woff2_compress Roboto-Regular.ttf
+```
+
+Applications that register their fonts themselves can pass both versions: `registerWebFont(byte[] ttf, byte[] woff2)`. Create the WOFF2 file again whenever the TrueType file changes.
+
 ## Session Summary in the Log
 
 At the end of each session the server writes one line to `webswing.log`, so a slow or expensive session can be judged afterwards (one line in the log, wrapped here):

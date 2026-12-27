@@ -64,6 +64,7 @@ message ConnectionHandshakeMsgInProto {
     optional bool touchMode = 15;
     optional bool accessiblityEnabled = 16;
     optional string tabId = 17;
+    repeated string cachedFonts = 18;
 }
 
 message TimestampsMsgInProto {

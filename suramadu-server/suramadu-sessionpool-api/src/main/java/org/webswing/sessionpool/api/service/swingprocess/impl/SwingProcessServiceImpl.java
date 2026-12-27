@@ -437,6 +437,8 @@ public class SwingProcessServiceImpl implements SwingProcessService {
               : DockMode.NONE.name());
       processConfig.addProperty(Constants.SWING_START_SYS_PROP_TOUCH_MODE,
           startupParams.isTouchModeEnabled());
+      processConfig.addProperty(Constants.SWING_START_SYS_PROP_CACHED_FONTS,
+          startupParams.getCachedFonts());
       processConfig.addProperty(Constants.SWING_START_SYS_PROP_ACCESSIBILITY_ENABLED,
           startupParams.isAccessiblityEnabled());
       processConfig.addProperty(Constants.SWING_START_SYS_PROP_STATISTICS_LOGGING_ENABLED,

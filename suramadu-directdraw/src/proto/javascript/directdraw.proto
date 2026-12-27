@@ -59,6 +59,7 @@ message FontFaceProto {
     required string name = 1;
     required bytes font = 2;
     optional string style = 3;
+    optional string hash = 4; // SHA-256 of the font; an empty font means: use the cached one
 }
 
 message ColorProto {

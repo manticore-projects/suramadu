@@ -1,7 +1,7 @@
 import { appFrameProtoOut } from "./proto/proto.out";
 import { appFrameProtoIn } from "./proto/proto.in";
 import { commonProto } from "./proto/proto.common";
-import { DirectDraw as WebswingDirectDraw } from "suramadu-directdraw-javascript";
+import { DirectDraw as WebswingDirectDraw, FontCache } from "suramadu-directdraw-javascript";
 import { DirectDrawWorkerClient } from "./suramadu-dd-client";
 import { getDpr, GUID, getImageString, getTimeZone, fixConnectionUrl, navigationState } from './suramadu-util';
 import { ModuleDef, IInjected } from "./suramadu-inject";
@@ -2044,6 +2044,8 @@ export class BaseModule extends ModuleDef<typeof baseInjectable, IBaseService> {
 			const desktopSize = this.api.getDesktopSize();
 			handshake.documentBase = this.api.cfg.documentBase;
 			handshake.params = this.api.cfg.params;
+			// the render worker has its own memory and doesn't see the fonts loaded here
+			handshake.cachedFonts = this.ddWorker ? [] : FontCache.hashes();
 			handshake.desktopWidth = desktopSize.width;
 			handshake.desktopHeight = desktopSize.height;
 		}

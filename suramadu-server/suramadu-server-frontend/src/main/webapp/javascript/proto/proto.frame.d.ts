@@ -598,6 +598,9 @@ export namespace commonProto {
 
         /** ConnectionHandshakeMsgInProto tabId */
         tabId?: (string|null);
+
+        /** ConnectionHandshakeMsgInProto cachedFonts */
+        cachedFonts?: (string[]|null);
     }
 
     /** Represents a ConnectionHandshakeMsgInProto. */
@@ -659,6 +662,9 @@ export namespace commonProto {
 
         /** ConnectionHandshakeMsgInProto tabId. */
         public tabId: string;
+
+        /** ConnectionHandshakeMsgInProto cachedFonts. */
+        public cachedFonts: string[];
 
         /**
          * Creates a new ConnectionHandshakeMsgInProto instance using the specified properties.

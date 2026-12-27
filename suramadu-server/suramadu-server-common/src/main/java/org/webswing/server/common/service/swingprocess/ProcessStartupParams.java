@@ -4,10 +4,14 @@ import org.webswing.server.common.model.SwingConfig;
 import org.webswing.server.common.util.VariableSubstitutor;
 
 import java.io.File;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public class ProcessStartupParams {
+
+  private static final int MAX_CACHED_FONTS = 50;
 
   private String websocketUrl;
   private String instanceId;
@@ -28,6 +32,7 @@ public class ProcessStartupParams {
   private boolean directDrawSupported;
   private boolean accessiblityEnabled;
   private boolean touchModeEnabled;
+  private String cachedFonts;
   private boolean dockingSupported;
   private String dataStoreConfig;
   private String userId;
@@ -154,6 +159,20 @@ public class ProcessStartupParams {
 
   public void setAccessiblityEnabled(boolean accessiblityEnabled) {
     this.accessiblityEnabled = accessiblityEnabled;
+  }
+
+  public String getCachedFonts() {
+    return cachedFonts;
+  }
+
+  /**
+   * @param hashes as reported by the browser. They end up in the command line of the application,
+   *        so anything that doesn't look like a SHA-256 is dropped.
+   */
+  public void setCachedFonts(List<String> hashes) {
+    this.cachedFonts = hashes == null ? ""
+        : hashes.stream().filter(h -> h.matches("[0-9a-f]{64}")).limit(MAX_CACHED_FONTS)
+            .collect(Collectors.joining(","));
   }
 
   public boolean isTouchModeEnabled() {

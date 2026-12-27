@@ -9,6 +9,8 @@ import org.webswing.directdraw.util.DrawConstantPool;
 
 import java.awt.Font;
 import java.awt.ImageCapabilities;
+import java.util.Collection;
+import java.util.Set;
 
 public class DirectDraw {
 
@@ -20,6 +22,8 @@ public class DirectDraw {
   private DrawInstructionFactory instructionFactory = new DrawInstructionFactory(this);
 
   private DrawConstantPool constantPool;
+
+  private volatile Set<String> cachedFonts = Set.of();
 
   public DirectDraw() {
     resetConstantCache();
@@ -36,6 +40,18 @@ public class DirectDraw {
 
   public DrawConstantPool getConstantPool() {
     return constantPool;
+  }
+
+  /**
+   * @param hashes fonts the connected browser has kept from earlier sessions; only their hash is
+   *        sent from now on
+   */
+  public void setCachedFonts(Collection<String> hashes) {
+    cachedFonts = hashes == null ? Set.of() : Set.copyOf(hashes);
+  }
+
+  public boolean isFontCached(String hash) {
+    return hash != null && cachedFonts.contains(hash);
   }
 
   public DirectDrawServicesAdapter getServices() {

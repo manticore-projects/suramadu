@@ -278,6 +278,7 @@ public abstract class ServerSessionPoolConnector {
     startupParams.setDirectDrawSupported(handshake.isDirectDrawSupported());
     startupParams.setAccessiblityEnabled(handshake.isAccessiblityEnabled());
     startupParams.setTouchModeEnabled(handshake.isTouchMode());
+    startupParams.setCachedFonts(handshake.getCachedFonts());
     startupParams.setDockingSupported(handshake.isDockingSupported());
     startupParams.setDataStoreConfig(serializeDataStoreConfig(instanceInfo.getDataStoreConfig()));
     startupParams.setUserId(r.getUserId());

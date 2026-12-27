@@ -1,3 +1,4 @@
+import { FontCache } from "suramadu-directdraw-javascript";
 import { isArrayBufferSupported, detectIE, detectMac, checkCookie } from './suramadu-util'
 import { ModuleDef, IInjector } from './suramadu-inject';
 import { HtmlOrCanvasWindow, WindowCloseEvent } from './suramadu-base';
@@ -177,13 +178,14 @@ export class WebswingInstanceModule extends ModuleDef<typeof webswingInstanceInj
     }
 
     public start() {
+        FontCache.load(); // in parallel to the login
         if (!checkCookie()) {
             this.api.showDialog(this.api.dialogs.cookiesDisabledDialog)
             return;
         }
         this.api.login(() => {
             this.api.showDialog(this.api.dialogs.initializingDialog);
-            this.api.connect();
+            FontCache.load().then(() => this.api.connect());
         }, () => {
             this.api.showDialog(this.api.dialogs.disconnectedDialog);
         });

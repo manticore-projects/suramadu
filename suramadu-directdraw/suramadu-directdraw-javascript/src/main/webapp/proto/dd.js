@@ -1207,6 +1207,7 @@ $root.org = (function() {
                      * @property {string} name FontFaceProto name
                      * @property {Uint8Array} font FontFaceProto font
                      * @property {string|null} [style] FontFaceProto style
+                     * @property {string|null} [hash] FontFaceProto hash
                      */
 
                     /**
@@ -1247,6 +1248,14 @@ $root.org = (function() {
                      * @instance
                      */
                     FontFaceProto.prototype.style = "";
+
+                    /**
+                     * FontFaceProto hash.
+                     * @member {string} hash
+                     * @memberof org.webswing.directdraw.proto.FontFaceProto
+                     * @instance
+                     */
+                    FontFaceProto.prototype.hash = "";
 
                     /**
                      * Decodes a FontFaceProto message from the specified reader or buffer.
@@ -1294,6 +1303,10 @@ $root.org = (function() {
                                     message.style = reader.string();
                                     break;
                                 }
+                            case 4: {
+                                    message.hash = reader.string();
+                                    break;
+                                }
                             default:
                                 reader.skipType(tag & 7, long);
                                 break;
@@ -1338,6 +1351,8 @@ $root.org = (function() {
                                 message.font = object.font;
                         if (object.style != null)
                             message.style = String(object.style);
+                        if (object.hash != null)
+                            message.hash = String(object.hash);
                         return message;
                     };
 
@@ -1368,6 +1383,7 @@ $root.org = (function() {
                                     object.font = $util.newBuffer(object.font);
                             }
                             object.style = "";
+                            object.hash = "";
                         }
                         if (message.name != null && Object.hasOwnProperty.call(message, "name"))
                             object.name = message.name;
@@ -1375,6 +1391,8 @@ $root.org = (function() {
                             object.font = options.bytes === String ? $util.base64.encode(message.font, 0, message.font.length) : options.bytes === Array ? Array.prototype.slice.call(message.font) : message.font;
                         if (message.style != null && Object.hasOwnProperty.call(message, "style"))
                             object.style = message.style;
+                        if (message.hash != null && Object.hasOwnProperty.call(message, "hash"))
+                            object.hash = message.hash;
                         return object;
                     };
 

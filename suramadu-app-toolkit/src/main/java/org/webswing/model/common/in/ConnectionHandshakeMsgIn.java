@@ -28,6 +28,7 @@ public class ConnectionHandshakeMsgIn implements MsgIn, CommonMsg {
   private boolean touchMode;
   private boolean accessiblityEnabled;
   private List<ParamMsgIn> params;
+  private List<String> cachedFonts;
 
   public String getInstanceId() {
     return instanceId;
@@ -163,6 +164,15 @@ public class ConnectionHandshakeMsgIn implements MsgIn, CommonMsg {
 
   public void setTabId(String tabId) {
     this.tabId = tabId;
+  }
+
+  /** Hashes of the fonts this browser has kept from earlier sessions, or null. */
+  public List<String> getCachedFonts() {
+    return cachedFonts;
+  }
+
+  public void setCachedFonts(List<String> cachedFonts) {
+    this.cachedFonts = cachedFonts;
   }
 
 }

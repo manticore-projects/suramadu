@@ -11,6 +11,7 @@ import org.webswing.toolkit.api.lifecycle.ShutdownReason;
 import org.webswing.toolkit.extra.WindowManager;
 import org.webswing.toolkit.ge.WebGraphicsConfig;
 import org.webswing.toolkit.listener.WebToolkitStartupListener;
+import org.webswing.toolkit.util.Services;
 import org.webswing.toolkit.util.Util;
 import org.webswing.util.AppLogger;
 import org.webswing.util.NamedThreadFactory;
@@ -78,6 +79,8 @@ import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Hashtable;
 import java.util.Map;
@@ -329,6 +332,9 @@ public abstract class WebToolkit extends SunToolkit implements WebswingApiProvid
 
     initSessionRecorder();
     sessionMirror = new SessionMirror();
+    // the handshake of the first browser is not forwarded, its values are start parameters
+    setCachedFonts(Arrays
+        .asList(System.getProperty(Constants.SWING_START_SYS_PROP_CACHED_FONTS, "").split(",")));
     getPaintDispatcher().notifySessionDataChanged();
   }
 
@@ -395,11 +401,29 @@ public abstract class WebToolkit extends SunToolkit implements WebswingApiProvid
     return sessionMirror.getMirroringStatus();
   }
 
+  /**
+   * The browser has these fonts already. While the session is mirrored or recorded, the frames also
+   * go to somebody who doesn't, so fonts are sent completely.
+   */
+  public void setCachedFonts(Collection<String> hashes) {
+    if (!Util.isDD()) {
+      return;
+    }
+    MirroringStatusEnum mirroring = getMirroringStatus();
+    RecordingStatusEnum recording = getRecordingStatus();
+    boolean onlyBrowser = (mirroring == null || mirroring == MirroringStatusEnum.NOT_MIRRORING
+        || mirroring == MirroringStatusEnum.DENIED_MIRRORING_BY_USER)
+        && (recording == null || recording == RecordingStatusEnum.NOT_RECORDING
+            || recording == RecordingStatusEnum.DENIED_RECORDING_BY_USER);
+    Services.getDirectDrawService().setCachedFonts(onlyBrowser ? hashes : null);
+  }
+
   public void startMirroring() {
     try {
       if (sessionMirror != null && (sessionMirror
           .getMirroringStatus() == MirroringStatusEnum.NOT_MIRRORING
           || sessionMirror.getMirroringStatus() == MirroringStatusEnum.DENIED_MIRRORING_BY_USER)) {
+        setCachedFonts(null);
         sessionMirror.startMirroring();
         getPaintDispatcher().notifySessionDataChanged();
       }
@@ -442,6 +466,7 @@ public abstract class WebToolkit extends SunToolkit implements WebswingApiProvid
           && (sessionRecorder.getRecordingStatus() == RecordingStatusEnum.NOT_RECORDING
               || sessionRecorder
                   .getRecordingStatus() == RecordingStatusEnum.DENIED_RECORDING_BY_USER)) {
+        setCachedFonts(null);
         sessionRecorder.startRecording();
         getPaintDispatcher().notifyWindowRepaintAll();
         getPaintDispatcher().notifySessionDataChanged();

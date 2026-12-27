@@ -3,6 +3,7 @@ package org.webswing.ext.services;
 import java.awt.Image;
 import java.awt.ImageCapabilities;
 import java.awt.image.VolatileImage;
+import java.util.Collection;
 
 public interface DirectDrawService {
 
@@ -13,6 +14,9 @@ public interface DirectDrawService {
   byte[] buildWebImage(Image webImage);
 
   void resetCache();
+
+  /** @param hashes fonts the browser already has, or null */
+  void setCachedFonts(Collection<String> hashes);
 
   boolean isDirty(Image windowDecorationImage);
 

@@ -594,6 +594,7 @@ $root.commonProto = (function() {
          * @property {boolean|null} [touchMode] ConnectionHandshakeMsgInProto touchMode
          * @property {boolean|null} [accessiblityEnabled] ConnectionHandshakeMsgInProto accessiblityEnabled
          * @property {string|null} [tabId] ConnectionHandshakeMsgInProto tabId
+         * @property {Array.<string>|null} [cachedFonts] ConnectionHandshakeMsgInProto cachedFonts
          */
 
         /**
@@ -606,6 +607,7 @@ $root.commonProto = (function() {
          */
         function ConnectionHandshakeMsgInProto(properties) {
             this.params = [];
+            this.cachedFonts = [];
             if (properties)
                 for (var keys = Object.keys(properties), i = 0; i < keys.length; ++i)
                     if (properties[keys[i]] != null && keys[i] !== "__proto__")
@@ -749,6 +751,14 @@ $root.commonProto = (function() {
         ConnectionHandshakeMsgInProto.prototype.tabId = "";
 
         /**
+         * ConnectionHandshakeMsgInProto cachedFonts.
+         * @member {Array.<string>} cachedFonts
+         * @memberof commonProto.ConnectionHandshakeMsgInProto
+         * @instance
+         */
+        ConnectionHandshakeMsgInProto.prototype.cachedFonts = $util.emptyArray;
+
+        /**
          * Creates a new ConnectionHandshakeMsgInProto instance using the specified properties.
          * @function create
          * @memberof commonProto.ConnectionHandshakeMsgInProto
@@ -811,6 +821,9 @@ $root.commonProto = (function() {
                 writer.uint32(/* id 16, wireType 0 =*/128).bool(message.accessiblityEnabled);
             if (message.tabId != null && Object.hasOwnProperty.call(message, "tabId"))
                 writer.uint32(/* id 17, wireType 2 =*/138).string(message.tabId);
+            if (message.cachedFonts != null && message.cachedFonts.length)
+                for (var i = 0; i < message.cachedFonts.length; ++i)
+                    writer.uint32(/* id 18, wireType 2 =*/146).string(message.cachedFonts[i]);
             return writer;
         };
 
@@ -918,6 +931,12 @@ $root.commonProto = (function() {
                         message.tabId = reader.string();
                         break;
                     }
+                case 18: {
+                        if (!(message.cachedFonts && message.cachedFonts.length))
+                            message.cachedFonts = [];
+                        message.cachedFonts.push(reader.string());
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -991,6 +1010,13 @@ $root.commonProto = (function() {
                 message.accessiblityEnabled = Boolean(object.accessiblityEnabled);
             if (object.tabId != null)
                 message.tabId = String(object.tabId);
+            if (object.cachedFonts) {
+                if (!Array.isArray(object.cachedFonts))
+                    throw TypeError(".commonProto.ConnectionHandshakeMsgInProto.cachedFonts: array expected");
+                message.cachedFonts = [];
+                for (var i = 0; i < object.cachedFonts.length; ++i)
+                    message.cachedFonts[i] = String(object.cachedFonts[i]);
+            }
             return message;
         };
 
@@ -1011,8 +1037,10 @@ $root.commonProto = (function() {
             if (q > $util.recursionLimit)
                 throw Error("max depth exceeded");
             var object = {};
-            if (options.arrays || options.defaults)
+            if (options.arrays || options.defaults) {
                 object.params = [];
+                object.cachedFonts = [];
+            }
             if (options.defaults) {
                 object.instanceId = "";
                 object.viewId = "";
@@ -1068,6 +1096,11 @@ $root.commonProto = (function() {
                 object.accessiblityEnabled = message.accessiblityEnabled;
             if (message.tabId != null && Object.hasOwnProperty.call(message, "tabId"))
                 object.tabId = message.tabId;
+            if (message.cachedFonts && message.cachedFonts.length) {
+                object.cachedFonts = [];
+                for (var j = 0; j < message.cachedFonts.length; ++j)
+                    object.cachedFonts[j] = message.cachedFonts[j];
+            }
             return object;
         };
 

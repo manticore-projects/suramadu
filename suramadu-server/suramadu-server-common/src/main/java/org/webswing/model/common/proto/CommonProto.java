@@ -1997,6 +1997,31 @@ public final class CommonProto {
      */
     com.google.protobuf.ByteString
         getTabIdBytes();
+
+    /**
+     * <code>repeated string cachedFonts = 18;</code>
+     * @return A list containing the cachedFonts.
+     */
+    java.util.List<java.lang.String>
+        getCachedFontsList();
+    /**
+     * <code>repeated string cachedFonts = 18;</code>
+     * @return The count of cachedFonts.
+     */
+    int getCachedFontsCount();
+    /**
+     * <code>repeated string cachedFonts = 18;</code>
+     * @param index The index of the element to return.
+     * @return The cachedFonts at the given index.
+     */
+    java.lang.String getCachedFonts(int index);
+    /**
+     * <code>repeated string cachedFonts = 18;</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the cachedFonts at the given index.
+     */
+    com.google.protobuf.ByteString
+        getCachedFontsBytes(int index);
   }
   /**
    * Protobuf type {@code commonProto.ConnectionHandshakeMsgInProto}
@@ -2021,6 +2046,8 @@ public final class CommonProto {
       url_ = "";
       timeZone_ = "";
       tabId_ = "";
+      cachedFonts_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
     }
 
     @java.lang.Override
@@ -2659,6 +2686,43 @@ public final class CommonProto {
       }
     }
 
+    public static final int CACHEDFONTS_FIELD_NUMBER = 18;
+    @SuppressWarnings("serial")
+    private com.google.protobuf.LazyStringArrayList cachedFonts_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+    /**
+     * <code>repeated string cachedFonts = 18;</code>
+     * @return A list containing the cachedFonts.
+     */
+    public com.google.protobuf.ProtocolStringList
+        getCachedFontsList() {
+      return cachedFonts_;
+    }
+    /**
+     * <code>repeated string cachedFonts = 18;</code>
+     * @return The count of cachedFonts.
+     */
+    public int getCachedFontsCount() {
+      return cachedFonts_.size();
+    }
+    /**
+     * <code>repeated string cachedFonts = 18;</code>
+     * @param index The index of the element to return.
+     * @return The cachedFonts at the given index.
+     */
+    public java.lang.String getCachedFonts(int index) {
+      return cachedFonts_.get(index);
+    }
+    /**
+     * <code>repeated string cachedFonts = 18;</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the cachedFonts at the given index.
+     */
+    public com.google.protobuf.ByteString
+        getCachedFontsBytes(int index) {
+      return cachedFonts_.getByteString(index);
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -2723,6 +2787,9 @@ public final class CommonProto {
       }
       if (((bitField0_ & 0x00008000) != 0)) {
         com.google.protobuf.GeneratedMessageV3.writeString(output, 17, tabId_);
+      }
+      for (int i = 0; i < cachedFonts_.size(); i++) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 18, cachedFonts_.getRaw(i));
       }
       getUnknownFields().writeTo(output);
     }
@@ -2791,6 +2858,14 @@ public final class CommonProto {
       }
       if (((bitField0_ & 0x00008000) != 0)) {
         size += com.google.protobuf.GeneratedMessageV3.computeStringSize(17, tabId_);
+      }
+      {
+        int dataSize = 0;
+        for (int i = 0; i < cachedFonts_.size(); i++) {
+          dataSize += computeStringSizeNoTag(cachedFonts_.getRaw(i));
+        }
+        size += dataSize;
+        size += 2 * getCachedFontsList().size();
       }
       size += getUnknownFields().getSerializedSize();
       memoizedSize = size;
@@ -2889,6 +2964,8 @@ public final class CommonProto {
         if (!getTabId()
             .equals(other.getTabId())) return false;
       }
+      if (!getCachedFontsList()
+          .equals(other.getCachedFontsList())) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -2972,6 +3049,10 @@ public final class CommonProto {
       if (hasTabId()) {
         hash = (37 * hash) + TABID_FIELD_NUMBER;
         hash = (53 * hash) + getTabId().hashCode();
+      }
+      if (getCachedFontsCount() > 0) {
+        hash = (37 * hash) + CACHEDFONTS_FIELD_NUMBER;
+        hash = (53 * hash) + getCachedFontsList().hashCode();
       }
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
@@ -3127,6 +3208,8 @@ public final class CommonProto {
         touchMode_ = false;
         accessiblityEnabled_ = false;
         tabId_ = "";
+        cachedFonts_ =
+            com.google.protobuf.LazyStringArrayList.emptyList();
         return this;
       }
 
@@ -3237,6 +3320,10 @@ public final class CommonProto {
         if (((from_bitField0_ & 0x00010000) != 0)) {
           result.tabId_ = tabId_;
           to_bitField0_ |= 0x00008000;
+        }
+        if (((from_bitField0_ & 0x00020000) != 0)) {
+          cachedFonts_.makeImmutable();
+          result.cachedFonts_ = cachedFonts_;
         }
         result.bitField0_ |= to_bitField0_;
       }
@@ -3377,6 +3464,16 @@ public final class CommonProto {
           bitField0_ |= 0x00010000;
           onChanged();
         }
+        if (!other.cachedFonts_.isEmpty()) {
+          if (cachedFonts_.isEmpty()) {
+            cachedFonts_ = other.cachedFonts_;
+            bitField0_ |= 0x00020000;
+          } else {
+            ensureCachedFontsIsMutable();
+            cachedFonts_.addAll(other.cachedFonts_);
+          }
+          onChanged();
+        }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
         return this;
@@ -3496,6 +3593,12 @@ public final class CommonProto {
                 bitField0_ |= 0x00010000;
                 break;
               } // case 138
+              case 146: {
+                com.google.protobuf.ByteString bs = input.readBytes();
+                ensureCachedFontsIsMutable();
+                cachedFonts_.add(bs);
+                break;
+              } // case 146
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -4752,6 +4855,116 @@ public final class CommonProto {
         onChanged();
         return this;
       }
+
+      private com.google.protobuf.LazyStringArrayList cachedFonts_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+      private void ensureCachedFontsIsMutable() {
+        if (!cachedFonts_.isModifiable()) {
+          cachedFonts_ = new com.google.protobuf.LazyStringArrayList(cachedFonts_);
+        }
+        bitField0_ |= 0x00020000;
+      }
+      /**
+       * <code>repeated string cachedFonts = 18;</code>
+       * @return A list containing the cachedFonts.
+       */
+      public com.google.protobuf.ProtocolStringList
+          getCachedFontsList() {
+        cachedFonts_.makeImmutable();
+        return cachedFonts_;
+      }
+      /**
+       * <code>repeated string cachedFonts = 18;</code>
+       * @return The count of cachedFonts.
+       */
+      public int getCachedFontsCount() {
+        return cachedFonts_.size();
+      }
+      /**
+       * <code>repeated string cachedFonts = 18;</code>
+       * @param index The index of the element to return.
+       * @return The cachedFonts at the given index.
+       */
+      public java.lang.String getCachedFonts(int index) {
+        return cachedFonts_.get(index);
+      }
+      /**
+       * <code>repeated string cachedFonts = 18;</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the cachedFonts at the given index.
+       */
+      public com.google.protobuf.ByteString
+          getCachedFontsBytes(int index) {
+        return cachedFonts_.getByteString(index);
+      }
+      /**
+       * <code>repeated string cachedFonts = 18;</code>
+       * @param index The index to set the value at.
+       * @param value The cachedFonts to set.
+       * @return This builder for chaining.
+       */
+      public Builder setCachedFonts(
+          int index, java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        ensureCachedFontsIsMutable();
+        cachedFonts_.set(index, value);
+        bitField0_ |= 0x00020000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated string cachedFonts = 18;</code>
+       * @param value The cachedFonts to add.
+       * @return This builder for chaining.
+       */
+      public Builder addCachedFonts(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        ensureCachedFontsIsMutable();
+        cachedFonts_.add(value);
+        bitField0_ |= 0x00020000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated string cachedFonts = 18;</code>
+       * @param values The cachedFonts to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllCachedFonts(
+          java.lang.Iterable<java.lang.String> values) {
+        ensureCachedFontsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, cachedFonts_);
+        bitField0_ |= 0x00020000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated string cachedFonts = 18;</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearCachedFonts() {
+        cachedFonts_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+        bitField0_ = (bitField0_ & ~0x00020000);;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>repeated string cachedFonts = 18;</code>
+       * @param value The bytes of the cachedFonts to add.
+       * @return This builder for chaining.
+       */
+      public Builder addCachedFontsBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        ensureCachedFontsIsMutable();
+        cachedFonts_.add(value);
+        bitField0_ |= 0x00020000;
+        onChanged();
+        return this;
+      }
       @java.lang.Override
       public final Builder setUnknownFields(
           final com.google.protobuf.UnknownFieldSet unknownFields) {
@@ -5895,7 +6108,7 @@ public final class CommonProto {
       "StatisticsLogging\020\n\022\034\n\030disableStatistics" +
       "Logging\020\013\022\022\n\016startRecording\020\014\022\021\n\rstopRec" +
       "ording\020\r\022\022\n\016startMirroring\020\016\022\021\n\rstopMirr" +
-      "oring\020\017\"\227\003\n\035ConnectionHandshakeMsgInProt" +
+      "oring\020\017\"\254\003\n\035ConnectionHandshakeMsgInProt" +
       "o\022\022\n\ninstanceId\030\001 \001(\t\022\016\n\006viewId\030\002 \001(\t\022\021\n" +
       "\tbrowserId\030\003 \001(\t\022\024\n\014desktopWidth\030\004 \001(\r\022\025" +
       "\n\rdesktopHeight\030\005 \001(\r\022\027\n\017applicationName" +
@@ -5905,17 +6118,17 @@ public final class CommonProto {
       "o\022\016\n\006locale\030\013 \001(\t\022\013\n\003url\030\014 \001(\t\022\020\n\010timeZo" +
       "ne\030\r \001(\t\022\030\n\020dockingSupported\030\016 \001(\010\022\021\n\tto" +
       "uchMode\030\017 \001(\010\022\033\n\023accessiblityEnabled\030\020 \001" +
-      "(\010\022\r\n\005tabId\030\021 \001(\t\"j\n\024TimestampsMsgInProt" +
-      "o\022\026\n\016startTimestamp\030\001 \001(\t\022\025\n\rsendTimesta" +
-      "mp\030\002 \001(\t\022\025\n\rrenderingTime\030\003 \001(\t\022\014\n\004ping\030" +
-      "\004 \001(\r*~\n\030RecordingStatusEnumProto\022\021\n\rNOT" +
-      "_RECORDING\020\001\022\"\n\036WAITING_FOR_RECORDING_AP" +
-      "PROVAL\020\002\022\034\n\030DENIED_RECORDING_BY_USER\020\003\022\r" +
-      "\n\tRECORDING\020\004*~\n\030MirroringStatusEnumProt" +
-      "o\022\021\n\rNOT_MIRRORING\020\001\022\"\n\036WAITING_FOR_MIRR" +
-      "ORING_APPROVAL\020\002\022\034\n\030DENIED_MIRRORING_BY_" +
-      "USER\020\003\022\r\n\tMIRRORING\020\004B!\n\037org.webswing.mo" +
-      "del.common.proto"
+      "(\010\022\r\n\005tabId\030\021 \001(\t\022\023\n\013cachedFonts\030\022 \003(\t\"j" +
+      "\n\024TimestampsMsgInProto\022\026\n\016startTimestamp" +
+      "\030\001 \001(\t\022\025\n\rsendTimestamp\030\002 \001(\t\022\025\n\rrenderi" +
+      "ngTime\030\003 \001(\t\022\014\n\004ping\030\004 \001(\r*~\n\030RecordingS" +
+      "tatusEnumProto\022\021\n\rNOT_RECORDING\020\001\022\"\n\036WAI" +
+      "TING_FOR_RECORDING_APPROVAL\020\002\022\034\n\030DENIED_" +
+      "RECORDING_BY_USER\020\003\022\r\n\tRECORDING\020\004*~\n\030Mi" +
+      "rroringStatusEnumProto\022\021\n\rNOT_MIRRORING\020" +
+      "\001\022\"\n\036WAITING_FOR_MIRRORING_APPROVAL\020\002\022\034\n" +
+      "\030DENIED_MIRRORING_BY_USER\020\003\022\r\n\tMIRRORING" +
+      "\020\004B!\n\037org.webswing.model.common.proto"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -5938,7 +6151,7 @@ public final class CommonProto {
     internal_static_commonProto_ConnectionHandshakeMsgInProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_commonProto_ConnectionHandshakeMsgInProto_descriptor,
-        new java.lang.String[] { "InstanceId", "ViewId", "BrowserId", "DesktopWidth", "DesktopHeight", "ApplicationName", "Mirrored", "DirectDrawSupported", "DocumentBase", "Params", "Locale", "Url", "TimeZone", "DockingSupported", "TouchMode", "AccessiblityEnabled", "TabId", });
+        new java.lang.String[] { "InstanceId", "ViewId", "BrowserId", "DesktopWidth", "DesktopHeight", "ApplicationName", "Mirrored", "DirectDrawSupported", "DocumentBase", "Params", "Locale", "Url", "TimeZone", "DockingSupported", "TouchMode", "AccessiblityEnabled", "TabId", "CachedFonts", });
     internal_static_commonProto_TimestampsMsgInProto_descriptor =
       getDescriptor().getMessageTypes().get(3);
     internal_static_commonProto_TimestampsMsgInProto_fieldAccessorTable = new

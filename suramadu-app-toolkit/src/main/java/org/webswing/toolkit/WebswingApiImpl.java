@@ -831,7 +831,8 @@ public class WebswingApiImpl implements WebswingApi {
         ClassLoader.getSystemClassLoader(), WebswingApiImpl.class.getClassLoader()};
     for (ClassLoader loader : loaders) {
       try {
-        m = Class.forName(WEB_FONT_REGISTRY, true, loader).getMethod("register", byte[].class);
+        m = Class.forName(WEB_FONT_REGISTRY, true, loader).getMethod("register", byte[].class,
+            byte[].class);
         webFontRegister = m;
         AppLogger.info("Web font registry resolved in " + m.getDeclaringClass().getClassLoader());
         return m;
@@ -847,12 +848,17 @@ public class WebswingApiImpl implements WebswingApi {
 
   @Override
   public String registerWebFont(byte[] ttf) {
+    return registerWebFont(ttf, null);
+  }
+
+  @Override
+  public String registerWebFont(byte[] ttf, byte[] woff2) {
     java.lang.reflect.Method m = resolveWebFontRegister();
     if (m == null) {
       return null;
     }
     try {
-      return (String) m.invoke(null, (Object) ttf);
+      return (String) m.invoke(null, ttf, woff2);
     } catch (java.lang.reflect.InvocationTargetException e) {
       AppLogger.error("Web font registration failed.", e.getCause());
     } catch (IllegalAccessException e) {

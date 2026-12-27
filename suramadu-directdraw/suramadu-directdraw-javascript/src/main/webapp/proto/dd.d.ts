@@ -363,6 +363,9 @@ export namespace org {
 
                     /** FontFaceProto style */
                     style?: (string|null);
+
+                    /** FontFaceProto hash */
+                    hash?: (string|null);
                 }
 
                 /** Represents a FontFaceProto. */
@@ -382,6 +385,9 @@ export namespace org {
 
                     /** FontFaceProto style. */
                     public style: string;
+
+                    /** FontFaceProto hash. */
+                    public hash: string;
 
                     /**
                      * Decodes a FontFaceProto message from the specified reader or buffer.

@@ -52,6 +52,15 @@ public final class WebFontRegistry {
    * @return the font's face name, or {@code null} if the bytes are not a readable TrueType font
    */
   public static String register(byte[] ttf) {
+    return register(ttf, null);
+  }
+
+  /**
+   * As {@link #register(byte[])}, but sends the smaller WOFF2 copy of the same font to the browser.
+   *
+   * @param woff2 the same font as WOFF2, or {@code null}
+   */
+  public static String register(byte[] ttf, byte[] woff2) {
     if (ttf == null || ttf.length == 0) {
       return null;
     }
@@ -64,7 +73,16 @@ public final class WebFontRegistry {
     }
     String faceName = font.getFontName(Locale.ROOT);
     String key = KEY_PREFIX + sha256Hex(ttf).substring(0, HASH_HEX);
-    Entry entry = new Entry(key, faceName, ttf.clone());
+    Entry known = BY_KEY.get(key);
+    byte[] data = ttf.clone();
+    if (FontData.isWoff2(woff2)) {
+      data = woff2.clone();
+    } else if (woff2 != null) {
+      System.err.println("WebFontRegistry: '" + faceName + "': not a WOFF2 font; using TrueType");
+    } else if (known != null) {
+      data = known.data();
+    }
+    Entry entry = new Entry(key, faceName, data);
 
     Entry previous = BY_NAME.put(faceName.toLowerCase(Locale.ROOT), entry);
     BY_KEY.put(key, entry);

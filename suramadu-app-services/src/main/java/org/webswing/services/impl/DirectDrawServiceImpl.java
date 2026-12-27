@@ -9,6 +9,7 @@ import org.webswing.services.impl.ddutil.FastDirectDrawServicesAdapter;
 import java.awt.Image;
 import java.awt.ImageCapabilities;
 import java.awt.image.VolatileImage;
+import java.util.Collection;
 
 public class DirectDrawServiceImpl implements DirectDrawService {
 
@@ -43,6 +44,11 @@ public class DirectDrawServiceImpl implements DirectDrawService {
   @Override
   public void resetCache() {
     dd.resetConstantCache();
+  }
+
+  @Override
+  public void setCachedFonts(Collection<String> hashes) {
+    dd.setCachedFonts(hashes);
   }
 
   @Override

@@ -416,6 +416,19 @@ public interface WebswingApi {
     return null;
   }
 
+  /**
+   * As {@link #registerWebFont(byte[])}, but the browser receives the WOFF2 version, which is
+   * usually less than half the size. Java itself can't read WOFF2, therefore both are needed.
+   *
+   * @param ttf TrueType font file content
+   * @param woff2 the same font as WOFF2, e.g. created with {@code woff2_compress}; {@code null} or
+   *        any other content falls back to the TrueType font
+   * @return see {@link #registerWebFont(byte[])}
+   */
+  public default String registerWebFont(byte[] ttf, byte[] woff2) {
+    return registerWebFont(ttf);
+  }
+
   // ===========================================================================
   // Screenshots
   // ===========================================================================

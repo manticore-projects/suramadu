@@ -7199,6 +7199,35 @@ public final class Directdraw {
      */
     com.google.protobuf.ByteString
         getStyleBytes();
+
+    /**
+     * <pre>
+     * SHA-256 of the font; an empty font means: use the cached one
+     * </pre>
+     *
+     * <code>optional string hash = 4;</code>
+     * @return Whether the hash field is set.
+     */
+    boolean hasHash();
+    /**
+     * <pre>
+     * SHA-256 of the font; an empty font means: use the cached one
+     * </pre>
+     *
+     * <code>optional string hash = 4;</code>
+     * @return The hash.
+     */
+    java.lang.String getHash();
+    /**
+     * <pre>
+     * SHA-256 of the font; an empty font means: use the cached one
+     * </pre>
+     *
+     * <code>optional string hash = 4;</code>
+     * @return The bytes for hash.
+     */
+    com.google.protobuf.ByteString
+        getHashBytes();
   }
   /**
    * Protobuf type {@code org.webswing.directdraw.proto.FontFaceProto}
@@ -7216,6 +7245,7 @@ public final class Directdraw {
       name_ = "";
       font_ = com.google.protobuf.ByteString.EMPTY;
       style_ = "";
+      hash_ = "";
     }
 
     @java.lang.Override
@@ -7356,6 +7386,67 @@ public final class Directdraw {
       }
     }
 
+    public static final int HASH_FIELD_NUMBER = 4;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object hash_ = "";
+    /**
+     * <pre>
+     * SHA-256 of the font; an empty font means: use the cached one
+     * </pre>
+     *
+     * <code>optional string hash = 4;</code>
+     * @return Whether the hash field is set.
+     */
+    @java.lang.Override
+    public boolean hasHash() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <pre>
+     * SHA-256 of the font; an empty font means: use the cached one
+     * </pre>
+     *
+     * <code>optional string hash = 4;</code>
+     * @return The hash.
+     */
+    @java.lang.Override
+    public java.lang.String getHash() {
+      java.lang.Object ref = hash_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        if (bs.isValidUtf8()) {
+          hash_ = s;
+        }
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * SHA-256 of the font; an empty font means: use the cached one
+     * </pre>
+     *
+     * <code>optional string hash = 4;</code>
+     * @return The bytes for hash.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getHashBytes() {
+      java.lang.Object ref = hash_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        hash_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -7387,6 +7478,9 @@ public final class Directdraw {
       if (((bitField0_ & 0x00000004) != 0)) {
         com.google.protobuf.GeneratedMessageV3.writeString(output, 3, style_);
       }
+      if (((bitField0_ & 0x00000008) != 0)) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 4, hash_);
+      }
       getUnknownFields().writeTo(output);
     }
 
@@ -7405,6 +7499,9 @@ public final class Directdraw {
       }
       if (((bitField0_ & 0x00000004) != 0)) {
         size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, style_);
+      }
+      if (((bitField0_ & 0x00000008) != 0)) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(4, hash_);
       }
       size += getUnknownFields().getSerializedSize();
       memoizedSize = size;
@@ -7436,6 +7533,11 @@ public final class Directdraw {
         if (!getStyle()
             .equals(other.getStyle())) return false;
       }
+      if (hasHash() != other.hasHash()) return false;
+      if (hasHash()) {
+        if (!getHash()
+            .equals(other.getHash())) return false;
+      }
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -7458,6 +7560,10 @@ public final class Directdraw {
       if (hasStyle()) {
         hash = (37 * hash) + STYLE_FIELD_NUMBER;
         hash = (53 * hash) + getStyle().hashCode();
+      }
+      if (hasHash()) {
+        hash = (37 * hash) + HASH_FIELD_NUMBER;
+        hash = (53 * hash) + getHash().hashCode();
       }
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
@@ -7593,6 +7699,7 @@ public final class Directdraw {
         name_ = "";
         font_ = com.google.protobuf.ByteString.EMPTY;
         style_ = "";
+        hash_ = "";
         return this;
       }
 
@@ -7638,6 +7745,10 @@ public final class Directdraw {
         if (((from_bitField0_ & 0x00000004) != 0)) {
           result.style_ = style_;
           to_bitField0_ |= 0x00000004;
+        }
+        if (((from_bitField0_ & 0x00000008) != 0)) {
+          result.hash_ = hash_;
+          to_bitField0_ |= 0x00000008;
         }
         result.bitField0_ |= to_bitField0_;
       }
@@ -7699,6 +7810,11 @@ public final class Directdraw {
           bitField0_ |= 0x00000004;
           onChanged();
         }
+        if (other.hasHash()) {
+          hash_ = other.hash_;
+          bitField0_ |= 0x00000008;
+          onChanged();
+        }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
         return this;
@@ -7746,6 +7862,11 @@ public final class Directdraw {
                 bitField0_ |= 0x00000004;
                 break;
               } // case 26
+              case 34: {
+                hash_ = input.readBytes();
+                bitField0_ |= 0x00000008;
+                break;
+              } // case 34
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -7959,6 +8080,110 @@ public final class Directdraw {
         if (value == null) { throw new NullPointerException(); }
         style_ = value;
         bitField0_ |= 0x00000004;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object hash_ = "";
+      /**
+       * <pre>
+       * SHA-256 of the font; an empty font means: use the cached one
+       * </pre>
+       *
+       * <code>optional string hash = 4;</code>
+       * @return Whether the hash field is set.
+       */
+      public boolean hasHash() {
+        return ((bitField0_ & 0x00000008) != 0);
+      }
+      /**
+       * <pre>
+       * SHA-256 of the font; an empty font means: use the cached one
+       * </pre>
+       *
+       * <code>optional string hash = 4;</code>
+       * @return The hash.
+       */
+      public java.lang.String getHash() {
+        java.lang.Object ref = hash_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          if (bs.isValidUtf8()) {
+            hash_ = s;
+          }
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * SHA-256 of the font; an empty font means: use the cached one
+       * </pre>
+       *
+       * <code>optional string hash = 4;</code>
+       * @return The bytes for hash.
+       */
+      public com.google.protobuf.ByteString
+          getHashBytes() {
+        java.lang.Object ref = hash_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          hash_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * SHA-256 of the font; an empty font means: use the cached one
+       * </pre>
+       *
+       * <code>optional string hash = 4;</code>
+       * @param value The hash to set.
+       * @return This builder for chaining.
+       */
+      public Builder setHash(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        hash_ = value;
+        bitField0_ |= 0x00000008;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * SHA-256 of the font; an empty font means: use the cached one
+       * </pre>
+       *
+       * <code>optional string hash = 4;</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearHash() {
+        hash_ = getDefaultInstance().getHash();
+        bitField0_ = (bitField0_ & ~0x00000008);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * SHA-256 of the font; an empty font means: use the cached one
+       * </pre>
+       *
+       * <code>optional string hash = 4;</code>
+       * @param value The bytes for hash to set.
+       * @return This builder for chaining.
+       */
+      public Builder setHashBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        hash_ = value;
+        bitField0_ |= 0x00000008;
         onChanged();
         return this;
       }
@@ -23943,69 +24168,69 @@ public final class Directdraw {
       "wing.directdraw.proto.TextureProto\0228\n\005gl" +
       "yph\030\022 \001(\0132).org.webswing.directdraw.prot" +
       "o.GlyphProto\022>\n\010combined\030\023 \001(\0132,.org.web" +
-      "swing.directdraw.proto.CombinedProto\":\n\r" +
+      "swing.directdraw.proto.CombinedProto\"H\n\r" +
       "FontFaceProto\022\014\n\004name\030\001 \002(\t\022\014\n\004font\030\002 \002(" +
-      "\014\022\r\n\005style\030\003 \001(\t\"\032\n\nColorProto\022\014\n\004rgba\030\001" +
-      " \002(\007\"\032\n\nImageProto\022\014\n\004data\030\001 \002(\014\"p\n\016Tran" +
-      "sformProto\022\016\n\003m00\030\001 \001(\002:\0011\022\016\n\003m10\030\002 \001(\002:" +
-      "\0010\022\016\n\003m01\030\003 \001(\002:\0010\022\016\n\003m11\030\004 \001(\002:\0011\022\016\n\003m0" +
-      "2\030\005 \001(\002:\0010\022\016\n\003m12\030\006 \001(\002:\0010\"\034\n\rCombinedPr" +
-      "oto\022\013\n\003ids\030\001 \003(\r\"\032\n\nGlyphProto\022\014\n\004data\030\001" +
-      " \001(\014\"<\n\016RectangleProto\022\t\n\001x\030\001 \002(\002\022\t\n\001y\030\002" +
-      " \002(\002\022\t\n\001w\030\003 \002(\002\022\t\n\001h\030\004 \002(\002\":\n\014EllipsePro" +
-      "to\022\t\n\001x\030\001 \002(\002\022\t\n\001y\030\002 \002(\002\022\t\n\001w\030\003 \002(\002\022\t\n\001h" +
-      "\030\004 \002(\002\"]\n\023RoundRectangleProto\022\t\n\001x\030\001 \002(\002" +
-      "\022\t\n\001y\030\002 \002(\002\022\t\n\001w\030\003 \002(\002\022\t\n\001h\030\004 \002(\002\022\014\n\004arc" +
-      "W\030\005 \001(\002\022\014\n\004arcH\030\006 \001(\002\"\307\001\n\010ArcProto\022\t\n\001x\030" +
-      "\001 \002(\002\022\t\n\001y\030\002 \002(\002\022\t\n\001w\030\003 \002(\002\022\t\n\001h\030\004 \002(\002\022\r" +
-      "\n\005start\030\005 \001(\002\022\016\n\006extent\030\006 \001(\002\022B\n\004type\030\007 " +
-      "\001(\01624.org.webswing.directdraw.proto.ArcP" +
-      "roto.ArcTypeProto\",\n\014ArcTypeProto\022\010\n\004OPE" +
-      "N\020\000\022\t\n\005CHORD\020\001\022\007\n\003PIE\020\002\"\300\001\n\tPathProto\022\022\n" +
-      "\nwindingOdd\030\001 \002(\010\022G\n\004type\030\002 \003(\01629.org.we" +
-      "bswing.directdraw.proto.PathProto.Segmen" +
-      "tTypeProto\022\016\n\006points\030\003 \003(\002\"F\n\020SegmentTyp" +
-      "eProto\022\010\n\004MOVE\020\000\022\010\n\004LINE\020\001\022\010\n\004QUAD\020\002\022\t\n\005" +
-      "CUBIC\020\003\022\t\n\005CLOSE\020\004\"\213\002\n\tFontProto\022\016\n\006fami" +
-      "ly\030\001 \002(\t\022B\n\005style\030\002 \001(\01623.org.webswing.d" +
-      "irectdraw.proto.FontProto.StyleProto\022\014\n\004" +
-      "size\030\003 \001(\r\022@\n\ttransform\030\004 \001(\0132-.org.webs" +
-      "wing.directdraw.proto.TransformProto\022\024\n\014" +
-      "fontProvided\030\005 \001(\010\"D\n\nStyleProto\022\n\n\006NORM" +
-      "AL\020\000\022\013\n\007OBLIQUE\020\001\022\n\n\006ITALIC\020\002\022\021\n\rBOLDAND" +
-      "ITALIC\020\003\"\346\002\n\013StrokeProto\022\r\n\005width\030\001 \002(\002\022" +
-      "\022\n\nmiterLimit\030\002 \001(\002\022H\n\004join\030\003 \001(\0162:.org." +
-      "webswing.directdraw.proto.StrokeProto.St" +
-      "rokeJoinProto\022F\n\003cap\030\004 \001(\01629.org.webswin" +
-      "g.directdraw.proto.StrokeProto.StrokeCap" +
-      "Proto\022\014\n\004dash\030\005 \003(\002\022\022\n\ndashOffset\030\006 \001(\002\"" +
-      "A\n\017StrokeJoinProto\022\016\n\nJOIN_MITER\020\000\022\016\n\nJO" +
-      "IN_ROUND\020\001\022\016\n\nJOIN_BEVEL\020\002\"=\n\016StrokeCapP" +
-      "roto\022\014\n\010CAP_BUTT\020\000\022\r\n\tCAP_ROUND\020\001\022\016\n\nCAP" +
-      "_SQUARE\020\002\"\266\001\n\023LinearGradientProto\022\016\n\006xSt" +
-      "art\030\001 \002(\021\022\016\n\006yStart\030\002 \002(\021\022\014\n\004xEnd\030\003 \002(\021\022" +
-      "\014\n\004yEnd\030\004 \002(\021\022\016\n\006colors\030\005 \003(\007\022\021\n\tfractio" +
-      "ns\030\006 \003(\002\022@\n\006repeat\030\007 \002(\01620.org.webswing." +
-      "directdraw.proto.CyclicMethodProto\"\314\001\n\023R" +
-      "adialGradientProto\022\017\n\007xCenter\030\001 \002(\021\022\017\n\007y" +
-      "Center\030\002 \002(\021\022\016\n\006xFocus\030\003 \002(\021\022\016\n\006yFocus\030\004" +
-      " \002(\021\022\016\n\006radius\030\005 \002(\021\022\016\n\006colors\030\006 \003(\007\022\021\n\t" +
-      "fractions\030\007 \003(\002\022@\n\006repeat\030\010 \002(\01620.org.we" +
-      "bswing.directdraw.proto.CyclicMethodProt" +
-      "o\"\035\n\013PointsProto\022\016\n\006points\030\001 \003(\021\"\266\002\n\016Com" +
-      "positeProto\022N\n\004type\030\001 \002(\0162@.org.webswing" +
-      ".directdraw.proto.CompositeProto.Composi" +
-      "teTypeProto\022\020\n\005alpha\030\002 \001(\002:\0011\022\r\n\005color\030\003" +
-      " \001(\007\"\262\001\n\022CompositeTypeProto\022\t\n\005CLEAR\020\001\022\007" +
-      "\n\003SRC\020\002\022\007\n\003DST\020\t\022\014\n\010SRC_OVER\020\003\022\014\n\010DST_OV" +
-      "ER\020\004\022\n\n\006SRC_IN\020\005\022\n\n\006DST_IN\020\006\022\013\n\007SRC_OUT\020" +
-      "\007\022\013\n\007DST_OUT\020\010\022\014\n\010SRC_ATOP\020\n\022\014\n\010DST_ATOP" +
-      "\020\013\022\007\n\003XOR\020\014\022\014\n\010XOR_MODE\020\r\"\207\001\n\014TexturePro" +
-      "to\0228\n\005image\030\001 \002(\0132).org.webswing.directd" +
-      "raw.proto.ImageProto\022=\n\006anchor\030\002 \002(\0132-.o" +
-      "rg.webswing.directdraw.proto.RectanglePr" +
-      "oto*:\n\021CyclicMethodProto\022\014\n\010NO_CYCLE\020\000\022\013" +
-      "\n\007REFLECT\020\001\022\n\n\006REPEAT\020\002"
+      "\014\022\r\n\005style\030\003 \001(\t\022\014\n\004hash\030\004 \001(\t\"\032\n\nColorP" +
+      "roto\022\014\n\004rgba\030\001 \002(\007\"\032\n\nImageProto\022\014\n\004data" +
+      "\030\001 \002(\014\"p\n\016TransformProto\022\016\n\003m00\030\001 \001(\002:\0011" +
+      "\022\016\n\003m10\030\002 \001(\002:\0010\022\016\n\003m01\030\003 \001(\002:\0010\022\016\n\003m11\030" +
+      "\004 \001(\002:\0011\022\016\n\003m02\030\005 \001(\002:\0010\022\016\n\003m12\030\006 \001(\002:\0010" +
+      "\"\034\n\rCombinedProto\022\013\n\003ids\030\001 \003(\r\"\032\n\nGlyphP" +
+      "roto\022\014\n\004data\030\001 \001(\014\"<\n\016RectangleProto\022\t\n\001" +
+      "x\030\001 \002(\002\022\t\n\001y\030\002 \002(\002\022\t\n\001w\030\003 \002(\002\022\t\n\001h\030\004 \002(\002" +
+      "\":\n\014EllipseProto\022\t\n\001x\030\001 \002(\002\022\t\n\001y\030\002 \002(\002\022\t" +
+      "\n\001w\030\003 \002(\002\022\t\n\001h\030\004 \002(\002\"]\n\023RoundRectanglePr" +
+      "oto\022\t\n\001x\030\001 \002(\002\022\t\n\001y\030\002 \002(\002\022\t\n\001w\030\003 \002(\002\022\t\n\001" +
+      "h\030\004 \002(\002\022\014\n\004arcW\030\005 \001(\002\022\014\n\004arcH\030\006 \001(\002\"\307\001\n\010" +
+      "ArcProto\022\t\n\001x\030\001 \002(\002\022\t\n\001y\030\002 \002(\002\022\t\n\001w\030\003 \002(" +
+      "\002\022\t\n\001h\030\004 \002(\002\022\r\n\005start\030\005 \001(\002\022\016\n\006extent\030\006 " +
+      "\001(\002\022B\n\004type\030\007 \001(\01624.org.webswing.directd" +
+      "raw.proto.ArcProto.ArcTypeProto\",\n\014ArcTy" +
+      "peProto\022\010\n\004OPEN\020\000\022\t\n\005CHORD\020\001\022\007\n\003PIE\020\002\"\300\001" +
+      "\n\tPathProto\022\022\n\nwindingOdd\030\001 \002(\010\022G\n\004type\030" +
+      "\002 \003(\01629.org.webswing.directdraw.proto.Pa" +
+      "thProto.SegmentTypeProto\022\016\n\006points\030\003 \003(\002" +
+      "\"F\n\020SegmentTypeProto\022\010\n\004MOVE\020\000\022\010\n\004LINE\020\001" +
+      "\022\010\n\004QUAD\020\002\022\t\n\005CUBIC\020\003\022\t\n\005CLOSE\020\004\"\213\002\n\tFon" +
+      "tProto\022\016\n\006family\030\001 \002(\t\022B\n\005style\030\002 \001(\01623." +
+      "org.webswing.directdraw.proto.FontProto." +
+      "StyleProto\022\014\n\004size\030\003 \001(\r\022@\n\ttransform\030\004 " +
+      "\001(\0132-.org.webswing.directdraw.proto.Tran" +
+      "sformProto\022\024\n\014fontProvided\030\005 \001(\010\"D\n\nStyl" +
+      "eProto\022\n\n\006NORMAL\020\000\022\013\n\007OBLIQUE\020\001\022\n\n\006ITALI" +
+      "C\020\002\022\021\n\rBOLDANDITALIC\020\003\"\346\002\n\013StrokeProto\022\r" +
+      "\n\005width\030\001 \002(\002\022\022\n\nmiterLimit\030\002 \001(\002\022H\n\004joi" +
+      "n\030\003 \001(\0162:.org.webswing.directdraw.proto." +
+      "StrokeProto.StrokeJoinProto\022F\n\003cap\030\004 \001(\016" +
+      "29.org.webswing.directdraw.proto.StrokeP" +
+      "roto.StrokeCapProto\022\014\n\004dash\030\005 \003(\002\022\022\n\ndas" +
+      "hOffset\030\006 \001(\002\"A\n\017StrokeJoinProto\022\016\n\nJOIN" +
+      "_MITER\020\000\022\016\n\nJOIN_ROUND\020\001\022\016\n\nJOIN_BEVEL\020\002" +
+      "\"=\n\016StrokeCapProto\022\014\n\010CAP_BUTT\020\000\022\r\n\tCAP_" +
+      "ROUND\020\001\022\016\n\nCAP_SQUARE\020\002\"\266\001\n\023LinearGradie" +
+      "ntProto\022\016\n\006xStart\030\001 \002(\021\022\016\n\006yStart\030\002 \002(\021\022" +
+      "\014\n\004xEnd\030\003 \002(\021\022\014\n\004yEnd\030\004 \002(\021\022\016\n\006colors\030\005 " +
+      "\003(\007\022\021\n\tfractions\030\006 \003(\002\022@\n\006repeat\030\007 \002(\01620" +
+      ".org.webswing.directdraw.proto.CyclicMet" +
+      "hodProto\"\314\001\n\023RadialGradientProto\022\017\n\007xCen" +
+      "ter\030\001 \002(\021\022\017\n\007yCenter\030\002 \002(\021\022\016\n\006xFocus\030\003 \002" +
+      "(\021\022\016\n\006yFocus\030\004 \002(\021\022\016\n\006radius\030\005 \002(\021\022\016\n\006co" +
+      "lors\030\006 \003(\007\022\021\n\tfractions\030\007 \003(\002\022@\n\006repeat\030" +
+      "\010 \002(\01620.org.webswing.directdraw.proto.Cy" +
+      "clicMethodProto\"\035\n\013PointsProto\022\016\n\006points" +
+      "\030\001 \003(\021\"\266\002\n\016CompositeProto\022N\n\004type\030\001 \002(\0162" +
+      "@.org.webswing.directdraw.proto.Composit" +
+      "eProto.CompositeTypeProto\022\020\n\005alpha\030\002 \001(\002" +
+      ":\0011\022\r\n\005color\030\003 \001(\007\"\262\001\n\022CompositeTypeProt" +
+      "o\022\t\n\005CLEAR\020\001\022\007\n\003SRC\020\002\022\007\n\003DST\020\t\022\014\n\010SRC_OV" +
+      "ER\020\003\022\014\n\010DST_OVER\020\004\022\n\n\006SRC_IN\020\005\022\n\n\006DST_IN" +
+      "\020\006\022\013\n\007SRC_OUT\020\007\022\013\n\007DST_OUT\020\010\022\014\n\010SRC_ATOP" +
+      "\020\n\022\014\n\010DST_ATOP\020\013\022\007\n\003XOR\020\014\022\014\n\010XOR_MODE\020\r\"" +
+      "\207\001\n\014TextureProto\0228\n\005image\030\001 \002(\0132).org.we" +
+      "bswing.directdraw.proto.ImageProto\022=\n\006an" +
+      "chor\030\002 \002(\0132-.org.webswing.directdraw.pro" +
+      "to.RectangleProto*:\n\021CyclicMethodProto\022\014" +
+      "\n\010NO_CYCLE\020\000\022\013\n\007REFLECT\020\001\022\n\n\006REPEAT\020\002"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -24034,7 +24259,7 @@ public final class Directdraw {
     internal_static_org_webswing_directdraw_proto_FontFaceProto_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_webswing_directdraw_proto_FontFaceProto_descriptor,
-        new java.lang.String[] { "Name", "Font", "Style", });
+        new java.lang.String[] { "Name", "Font", "Style", "Hash", });
     internal_static_org_webswing_directdraw_proto_ColorProto_descriptor =
       getDescriptor().getMessageTypes().get(4);
     internal_static_org_webswing_directdraw_proto_ColorProto_fieldAccessorTable = new

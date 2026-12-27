@@ -287,6 +287,7 @@ public class WebEventDispatcher extends AbstractEventDispatcher {
   protected void dispatchHandshakeEvent(ConnectionHandshakeMsgIn handshake) {
     PaintDispatcher paintDispatcher = Util.getWebToolkit().getPaintDispatcher();
 
+    Util.getWebToolkit().setCachedFonts(handshake.getCachedFonts());
     Util.getWebToolkit().initSize(handshake.getDesktopWidth(), handshake.getDesktopHeight());
     paintDispatcher.notifyFileDialogActive();
     paintDispatcher.closePasteRequestDialog();

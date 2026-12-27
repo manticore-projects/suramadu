@@ -1,3 +1,4 @@
+import { FontCache } from './font-cache';
 import {org} from "../proto/dd";
 interface WebImageProto extends org.webswing.directdraw.proto.WebImageProto {}
 interface IDrawConstantProto extends org.webswing.directdraw.proto.IDrawConstantProto {}
@@ -1103,14 +1104,15 @@ export class DirectDraw {
             if (this.fontsArray.indexOf(fontFace.name) >= 0) {
                 continue;
             }
+            const data = this.fontData(fontFace);
+            if (data == null) {
+                continue;
+            }
             this.fontsArray.push(fontFace.name);
             try {
                 const fontName = this.ctxId + fontFace.name;
-                // slice() both narrows a subarray view to its exact range and detaches the
-                // font bytes from the (potentially transferred) protobuf buffer.
-                const source = (fontFace.font as Uint8Array).slice().buffer;
                 const descriptors = fontFace.style != null && fontFace.style !== "" ? { style: fontFace.style } : undefined;
-                const face = new FontFace(fontName, source, descriptors);
+                const face = new FontFace(fontName, data.buffer as ArrayBuffer, descriptors);
                 fontSet.add(face);
                 this.fontFaces.push(face);
                 loading.push(this.loadWithTimeout(face, fontFace.name));
@@ -1137,13 +1139,17 @@ export class DirectDraw {
             if (this.fontsArray.indexOf(fontFace.name) >= 0) {
                 continue;
             }
+            const data = this.fontData(fontFace);
+            if (data == null) {
+                continue;
+            }
             this.fontsArray.push(fontFace.name);
             const fontName = this.ctxId + fontFace.name;
             const css = document.createElement("style");
             css.type = "text/css";
             css.setAttribute("data-dd-ctx", this.ctxId);
             css.innerHTML = "@font-face {font-family: '" + fontName + "';"
-                + "src: url(data:font/truetype;base64," + DirectDraw.toBase64(fontFace.font as Uint8Array) + ");"
+                + "src: url(data:font/truetype;base64," + DirectDraw.toBase64(data) + ");"
                 + (fontFace.style != null && fontFace.style !== "" ? "font-style: " + fontFace.style + ";" : "")
                 + "}";
             document.body.appendChild(css);
@@ -1171,6 +1177,28 @@ export class DirectDraw {
         return Promise.all(loading).then(() => {
             DirectDraw.clearMeasureCache();
         });
+    }
+
+    /**
+     * The font sent with the frame, or the cached one when only its hash was sent. A font that is
+     * not available stays unregistered, so the next repaint can deliver it.
+     */
+    private fontData(fontFace: IFontFaceProto): Uint8Array | null {
+        const sent = fontFace.font as Uint8Array;
+        if (sent.length > 0) {
+            // slice() both narrows a subarray view to its exact range and detaches the
+            // font bytes from the (potentially transferred) protobuf buffer.
+            const data = sent.slice();
+            if (fontFace.hash) {
+                FontCache.put(fontFace.hash, data);
+            }
+            return data;
+        }
+        const cached = fontFace.hash ? FontCache.get(fontFace.hash) : null;
+        if (cached == null) {
+            this.config.onErrorMessage(new Error("DirectDraw: font '" + fontFace.name + "' is not available"));
+        }
+        return cached;
     }
 
     /** Never rejects: a failed or stalled face is reported and rendering continues. */

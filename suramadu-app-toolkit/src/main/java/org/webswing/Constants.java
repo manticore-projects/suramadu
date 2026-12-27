@@ -75,6 +75,7 @@ public interface Constants {
   String SWING_START_SYS_PROP_SESSION_WATCHDOG_CLASS = "webswing.sessionWatchdogClass";
   String SWING_START_SYS_PROP_DOCK_MODE = "webswing.dockMode";
   String SWING_START_SYS_PROP_TOUCH_MODE = "webswing.touchMode";
+  String SWING_START_SYS_PROP_CACHED_FONTS = "webswing.cachedFonts";
   String SWING_START_SYS_PROP_ACCESSIBILITY_ENABLED = "webswing.accessibilityEnabled";
   String SWING_START_SYS_PROP_FONT_CONFIG = "webswing.fontConfig";
   String SWING_START_SYS_ALLOW_REDIRECT_STD_OUT = "webswing.allowRedirectStdOut";
