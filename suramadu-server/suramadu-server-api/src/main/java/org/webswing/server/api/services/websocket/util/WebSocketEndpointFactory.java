@@ -6,6 +6,7 @@ import org.webswing.server.api.services.websocket.impl.AdminConsoleWebSocketConn
 import org.webswing.server.api.services.websocket.impl.ApplicationWebSocketConnectionImpl;
 import org.webswing.server.api.services.websocket.impl.BrowserWebSocketConnectionImpl;
 import org.webswing.server.api.services.websocket.impl.RecordingPlaybackWebSocketConnectionImpl;
+import org.webswing.server.api.services.websocket.impl.WireWebSocketConnectionImpl;
 
 /**
  * Creates the WebSocket endpoints, one instance per connection. The servlet container only knows
@@ -35,6 +36,9 @@ public final class WebSocketEndpointFactory {
   private static Object newEndpoint(Class<?> endpointClass) throws InstantiationException {
     if (endpointClass == BrowserWebSocketConnectionImpl.class) {
       return new BrowserWebSocketConnectionImpl(webSocketService, sessionPoolHolderService);
+    }
+    if (endpointClass == WireWebSocketConnectionImpl.class) {
+      return new WireWebSocketConnectionImpl(webSocketService, sessionPoolHolderService);
     }
     if (endpointClass == ApplicationWebSocketConnectionImpl.class) {
       return new ApplicationWebSocketConnectionImpl(sessionPoolHolderService);

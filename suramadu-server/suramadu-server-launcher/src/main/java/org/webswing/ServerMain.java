@@ -64,6 +64,7 @@ public class ServerMain {
     private static final String WEBSOCKET_PACKAGE = "org.webswing.server.api.services.websocket.impl.";
     private static final String[] WEBSOCKET_ENDPOINTS = {
             "ApplicationWebSocketConnectionImpl", "BrowserWebSocketConnectionImpl",
+            "WireWebSocketConnectionImpl",
             "AdminConsoleWebSocketConnectionImpl", "RecordingPlaybackWebSocketConnectionImpl"};
 
     static Server server;

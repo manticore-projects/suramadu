@@ -1,15 +1,19 @@
-"use strict";
 /*
  * Unpacks raw deflate data (RFC 1951). The browser's DecompressionStream only works
  * asynchronously, but messages must be read strictly in their order.
  */
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.inflate = inflate;
+
 const LENGTH_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
 const LENGTH_BITS = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
 const DISTANCE_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
 const CODE_LENGTH_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
-function huffman(lengths, start, n) {
+
+interface IHuffman {
+    counts: Uint16Array;
+    symbols: Uint16Array;
+}
+
+function huffman(lengths: ArrayLike<number>, start: number, n: number): IHuffman {
     const counts = new Uint16Array(16);
     const offsets = new Uint16Array(16);
     const symbols = new Uint16Array(n);
@@ -27,14 +31,19 @@ function huffman(lengths, start, n) {
     }
     return { counts, symbols };
 }
-function inflate(input, size) {
+
+/** @param known data the packed one can refer to, as if it came before */
+export function inflate(input: Uint8Array, unpackedSize: number, known: Uint8Array): Uint8Array {
+    const size = known.length + unpackedSize;
     const out = new Uint8Array(size);
-    let written = 0;
+    out.set(known);
+    let written = known.length;
     let position = 0;
     let buffer = 0;
     let available = 0;
+
     const fail = () => new Error("Damaged message");
-    const bits = (n) => {
+    const bits = (n: number): number => {
         while (available < n) {
             if (position >= input.length) {
                 throw fail();
@@ -47,7 +56,7 @@ function inflate(input, size) {
         available -= n;
         return result;
     };
-    const symbol = (h) => {
+    const symbol = (h: IHuffman): number => {
         let code = 0;
         let first = 0;
         let index = 0;
@@ -63,6 +72,7 @@ function inflate(input, size) {
         }
         throw fail();
     };
+
     let last = false;
     while (!last) {
         last = bits(1) === 1;
@@ -80,15 +90,14 @@ function inflate(input, size) {
             written += length;
             continue;
         }
-        let literals;
-        let distances;
+        let literals: IHuffman;
+        let distances: IHuffman;
         if (type === 1) {
             const lengths = new Uint8Array(320);
             lengths.fill(8, 0, 144).fill(9, 144, 256).fill(7, 256, 280).fill(8, 280, 288).fill(5, 288, 318);
             literals = huffman(lengths, 0, 288);
             distances = huffman(lengths, 288, 30);
-        }
-        else if (type === 2) {
+        } else if (type === 2) {
             const literalCount = bits(5) + 257;
             const distanceCount = bits(5) + 1;
             const codeCount = bits(4) + 4;
@@ -102,8 +111,7 @@ function inflate(input, size) {
                 const s = symbol(codes);
                 if (s < 16) {
                     lengths[i++] = s;
-                }
-                else {
+                } else {
                     const value = s === 16 && i > 0 ? lengths[i - 1] : 0;
                     const repeat = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : 11 + bits(7);
                     lengths.fill(value, i, i + repeat);
@@ -112,8 +120,7 @@ function inflate(input, size) {
             }
             literals = huffman(lengths, 0, literalCount);
             distances = huffman(lengths, literalCount, distanceCount);
-        }
-        else {
+        } else {
             throw fail();
         }
         while (true) {
@@ -148,5 +155,5 @@ function inflate(input, size) {
     if (written !== size) {
         throw fail();
     }
-    return out;
+    return out.subarray(known.length);
 }

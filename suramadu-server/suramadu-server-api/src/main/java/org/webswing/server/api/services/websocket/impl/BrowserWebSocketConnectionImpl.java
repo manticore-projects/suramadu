@@ -118,43 +118,64 @@ public class BrowserWebSocketConnectionImpl extends AbstractWebSocketConnection
         // incomplete
         return;
       }
-      BrowserToServerFrameMsgIn frame = (BrowserToServerFrameMsgIn) frameWithLength.left();
-
-      if (frame.getPing() != null) {
-        sendMessage(ServerToBrowserFrameMsgOut.pong(frame.getPing()));
+      int length = frameWithLength.right();
+      for (Msg msg = frameWithLength.left(); msg != null; msg = decodeNext()) {
+        handleMessage((BrowserToServerFrameMsgIn) msg, length);
+        length = 0; // counted once for all messages it contained
       }
-
-      boolean currentInstance = instance != null && uuid().equals(instance.getConnectionId());
-
-      if (frame.getHandshake() != null) {
-        if (currentInstance) {
-          // resend handshake to instance
-          instance.handleBrowserMessage(frame);
-        } else {
-          // instance not yet connected, try connect with handshake
-          // this also handles reconnect
-          // register handshake for possible reconnect
-          reconnectHandshake = frame.getHandshake();
-          appPathHandler.connectView(frame.getHandshake(), this);
-        }
-        return;
-      }
-
-      if (instance == null) {
-        // ignore
-        return;
-      }
-
-      instance.getFlightRecorder().received(frameWithLength.right());
-      if (frame.getPing() == null || frame.getTimestamps() != null) {
-        instance.handleBrowserMessage(frame);
-      }
-
-      sessionPoolHolderService.logStatValue(instance.getInstanceId(), path,
-          StatisticsLogger.INBOUND_SIZE_METRIC, frameWithLength.right());
     } catch (IOException e) {
       log.error("Could not decode proto message from browser [{}]!", session.getId(), e);
     }
+  }
+
+  private void handleMessage(BrowserToServerFrameMsgIn frame, int length) {
+    if (frame.getPing() != null) {
+      sendMessage(ServerToBrowserFrameMsgOut.pong(frame.getPing()));
+    }
+
+    boolean currentInstance = instance != null && uuid().equals(instance.getConnectionId());
+
+    if (frame.getHandshake() != null) {
+      if (currentInstance) {
+        // resend handshake to instance
+        instance.handleBrowserMessage(frame);
+      } else {
+        // instance not yet connected, try connect with handshake
+        // this also handles reconnect
+        // register handshake for possible reconnect
+        reconnectHandshake = frame.getHandshake();
+        appPathHandler.connectView(frame.getHandshake(), this);
+      }
+      return;
+    }
+
+    if (instance == null) {
+      // ignore
+      return;
+    }
+
+    instance.getFlightRecorder().received(length);
+    if (frame.getPing() == null || frame.getTimestamps() != null) {
+      instance.handleBrowserMessage(frame);
+    }
+
+    sessionPoolHolderService.logStatValue(instance.getInstanceId(), path,
+        StatisticsLogger.INBOUND_SIZE_METRIC, length);
+  }
+
+  /**
+   * Sends a message to the browser.
+   *
+   * @return its size as sent, before a compression by the WebSocket
+   */
+  protected int transmit(byte[] protobuf) throws IOException {
+    super.sendMessage(protobuf);
+    return protobuf.length;
+  }
+
+  /** @return the next message if several have arrived together, or null */
+  protected Msg decodeNext() throws IOException {
+    return null;
   }
 
   @OnMessage
@@ -214,17 +235,17 @@ public class BrowserWebSocketConnectionImpl extends AbstractWebSocketConnection
   public void sendMessage(ServerToBrowserFrameMsgOut msgOut) {
     try {
       byte[] encoded = protoMapper.encodeProto(msgOut);
-      super.sendMessage(encoded);
+      int length = transmit(encoded);
 
       if (instance == null) {
         // not yet connected
         return;
       }
       if (msgOut.getPong() == null) { // would count as activity
-        instance.getFlightRecorder().sent(encoded, msgOut.getAppFrameMsgOut());
+        instance.getFlightRecorder().sent(encoded, msgOut.getAppFrameMsgOut(), length);
       }
       sessionPoolHolderService.logStatValue(instance.getInstanceId(), path,
-          StatisticsLogger.OUTBOUND_SIZE_METRIC, encoded.length);
+          StatisticsLogger.OUTBOUND_SIZE_METRIC, length);
     } catch (IOException e) {
       log.error("Failed to send msg to browser, session [{}], instanceId [{}] {}",
           session == null ? null : session.getId(),

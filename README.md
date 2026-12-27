@@ -434,6 +434,19 @@ A downloaded file can open in its program by itself, see
 
 ---
 
+## Wire Format
+
+For slow lines, Suramadu has its own binary format between server and browser. It replaces Protobuf with deflate, and `?wire=true` in the address of the page switches it on. It predicts each value from what the connection has seen before (the same sequence of drawing operations, the same column, the value before) and writes only what it couldn't predict, with an adaptive arithmetic coder. Typical office applications need 14–22% of the former bytes.
+
+- Applications don't notice it. Towards the application, for session recordings and for the mirror view, messages stay Protobuf.
+- Every connection starts with an empty memory, so a reconnect can't get out of step. A checksum in each message detects any difference; the browser then connects again with Protobuf.
+- It saves traffic and costs computing time: about 0.2 ms for a typical frame in the browser, 2 ms for a large one. On a fast line Protobuf stays slightly faster, so it is the default.
+- An animation or a stream of large pictures would take too long to predict. Such messages are sent as deflated Protobuf until it gets quieter, see `WireBudget`.
+- It needs about 2 MB per session on the server and WebAssembly in the browser. An embedding page with a Content Security Policy has to allow `'wasm-unsafe-eval'`, otherwise Protobuf is used.
+- The session summary in the log shows `format=wire` or `format=protobuf`.
+
+**For developers:** the format exists in `org.webswing.server.api.services.websocket.wire` (Java), in `javascript/wire` (TypeScript) and, for reading in the browser, in `src/main/assembly/wire-decoder.ts` (AssemblyScript, compiled by `npm run wire-wasm`). All must calculate exactly the same. Always change all of them. `WireGoldenTest` and `npm run wire-test` compare them with a recorded session and are part of the build. The message definitions are generated from the `.proto` files by `npm run wire-schema`.
+
 ## Fonts
 
 DirectDraw sends the application's fonts to the browser, so text is drawn there. The browser keeps them for later sessions, in its own storage per server address. This works without any setting and without changes to the application. A returning user receives only a short reference; a changed font has a new checksum and is sent again.
@@ -455,7 +468,7 @@ Applications that register their fonts themselves can pass both versions: `regis
 At the end of each session the server writes one line to `webswing.log`, so a slow or expensive session can be judged afterwards (one line in the log, wrapped here):
 
 ```
-Session summary [demo_…] app=/demo browser="Chrome-159.0.0.0" duration=1m01s active=0m36s connections=1
+Session summary [demo_…] app=/demo browser="Chrome-159.0.0.0" duration=1m01s active=0m36s connections=1 format=protobuf
  | sent: messages=638 frames=328 raw=1958.8KB compressed=755.8KB peak=414.3KB/s
  | drawing: raw=855.9KB images: raw=0.0KB fonts: raw=1102.9KB compressed=595.9KB
  | received: messages=1197 raw=32.5KB
@@ -463,7 +476,7 @@ Session summary [demo_…] app=/demo browser="Chrome-159.0.0.0" duration=1m01s a
 ```
 
 - `active`: seconds with at least one message to the browser.
-- `compressed`: size after WebSocket compression, calculated by the server.
+- `compressed`: size on the wire. With `format=protobuf` it is the size after WebSocket compression, calculated by the server.
 - `build`, `network`, `browser`: the application prepares the frame, transfer and waiting in both directions, the browser draws it. They need equal clocks for application and server, which is the case on one host.
 
 It contains sizes and times only, no content. Switch it off with `-Dwebswing.flightRecorder=false` on the server.

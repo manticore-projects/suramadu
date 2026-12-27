@@ -377,7 +377,10 @@ export class BaseModule extends ModuleDef<typeof baseInjectable, IBaseService> {
 		if (typeof win.directDraw === 'string') {
 			return dd.draw64(win.directDraw, wih);
 		}
-		return dd.drawBin(win.directDraw!, wih);
+		if (!(win.directDraw instanceof Uint8Array)) {
+			return dd.drawProto(win.directDraw as any, wih); // decoded already, see wire/wire-codec.ts
+		}
+		return dd.drawBin(win.directDraw, wih);
 	}
 
 	private toDirectDrawBytes(dd: string | Uint8Array): Uint8Array {

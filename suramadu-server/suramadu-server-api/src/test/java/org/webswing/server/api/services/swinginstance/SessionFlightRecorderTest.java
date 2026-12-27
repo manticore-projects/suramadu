@@ -39,7 +39,7 @@ class SessionFlightRecorderTest {
     });
 
     recorder.connected();
-    recorder.sent(frame, frame);
+    recorder.sent(frame, frame, frame.length);
     String text = recorder.summary("/x", "Firefox");
     assertTrue(text.contains("frames=1 raw=70.0KB"), text);
     assertTrue(text.contains("images: raw=20.0KB fonts: raw=50.0KB"), text);
@@ -51,7 +51,7 @@ class SessionFlightRecorderTest {
     new java.util.Random(1).nextBytes(random);
     recorder.connected();
     for (int i = 0; i < 100; i++) {
-      recorder.sent(random, null);
+      recorder.sent(random, null, random.length);
     }
     String text = recorder.summary("/x", "Firefox");
     assertTrue(text.matches(".* raw=200\\.0KB compressed=[2-5]\\..*"), text);
@@ -60,7 +60,7 @@ class SessionFlightRecorderTest {
   @Test
   void unreadableFrameIsCountedAndDoesNotFail() {
     recorder.connected();
-    recorder.sent(new byte[100], new byte[] {58, 127, 1});
+    recorder.sent(new byte[100], new byte[] {58, 127, 1}, 100);
     assertTrue(recorder.summary("/x", "Firefox").contains("messages=1 frames=0"));
   }
 
@@ -96,7 +96,7 @@ class SessionFlightRecorderTest {
   void disabledRecorderDoesNothing() {
     SessionFlightRecorder off = new SessionFlightRecorder(false, () -> now);
     off.connected();
-    off.sent(new byte[10], new byte[10]);
+    off.sent(new byte[10], new byte[10], 10);
     off.received(10);
     off.finish("i", "/x", null);
     assertTrue(off.summary("/x", null).contains("connections=0"));

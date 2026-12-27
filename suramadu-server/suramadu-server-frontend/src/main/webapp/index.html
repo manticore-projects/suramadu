@@ -14,7 +14,7 @@
         browser never receives the download.
     -->
     <meta http-equiv="Content-Security-Policy"
-          content="default-src 'none'; connect-src 'self' ws: wss: data:; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src blob:; frame-src 'self'; manifest-src 'self';">
+          content="default-src 'none'; connect-src 'self' ws: wss: data:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src blob:; frame-src 'self'; manifest-src 'self';">
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
     <link rel="stylesheet" href="css/style.css"/>

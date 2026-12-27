@@ -250,6 +250,9 @@ export class DirectDraw {
     private fontsArray: string[] = [];
     /** FontFaces this context added to the document's FontFaceSet (removed on dispose). */
     private fontFaces: FontFace[] = [];
+    /** Settles when the last picture is drawn. */
+    // tslint:disable-next-line:no-any
+    private drawing: Promise<any> = Promise.resolve();
     /** Upper bound for waiting on one font face; a broken font must not stall rendering. */
     private static readonly FONT_LOAD_TIMEOUT_MS = 5000;
     private canvasBuffer:HTMLCanvasElement[] = [];
@@ -271,11 +274,22 @@ export class DirectDraw {
     }
 
     public drawBin(data: Uint8Array, targetCanvas?: HTMLCanvasElement): PromiseLike<HTMLCanvasElement> {
-        return this.drawWebImage(org.webswing.directdraw.proto.WebImageProto.decode(data), targetCanvas);
+        return this.enqueue(() => this.drawWebImage(org.webswing.directdraw.proto.WebImageProto.decode(data), targetCanvas));
     }
 
     public drawProto(data: WebImageProto, targetCanvas?: HTMLCanvasElement): PromiseLike<HTMLCanvasElement> {
-        return this.drawWebImage(data, targetCanvas);
+        return this.enqueue(() => this.drawWebImage(data, targetCanvas));
+    }
+
+    /**
+     * Pictures are drawn strictly one after another. A later one can redefine constants which the
+     * one before still needs while it waits for its fonts or images: after a repaint of everything
+     * the server numbers them from the beginning. It also must not use a font before it is loaded.
+     */
+    private enqueue(draw: () => PromiseLike<HTMLCanvasElement>): Promise<HTMLCanvasElement> {
+        const result = this.drawing.then(draw);
+        this.drawing = result.catch(() => undefined);
+        return result;
     }
 
     public iprtGraphicsDispose(id: number, imageContext: IImageContext) {
@@ -396,14 +410,16 @@ export class DirectDraw {
         ctx.restore();
     }
 
-    public iprtDrawWebImage(ctx:ICanvasCtx, args:IDrawConstantProto[], webImageData:Uint8Array) {
+    public iprtDrawWebImage(ctx:ICanvasCtx, args:IDrawConstantProto[], webImageData: Uint8Array | WebImageProto) {
         const transform = args[0];
         const crop = args[1];
         const bgcolor = args[2];
         const clip = args[3];
 
         const buffer = this.canvasBuffer.pop();
-        const webImage= org.webswing.directdraw.proto.WebImageProto.decode(webImageData);
+        // Suramadu's own format has it decoded already
+        const webImage = webImageData instanceof Uint8Array ? org.webswing.directdraw.proto.WebImageProto.decode(webImageData)
+            : webImageData as WebImageProto;
         const dpr = this.config.dpr;
         if (buffer!==undefined && (buffer.width !== webImage.width * dpr || buffer.height !== webImage.height * dpr)) {
             buffer.width = webImage.width * dpr;
@@ -1043,6 +1059,20 @@ export class DirectDraw {
         });
     }
 
+    /** A picture that was sent as pixels (ARGB) instead of PNG. */
+    private preparePixels(image: DecodedProtoImage, picture: { width: number, height: number, pixels: Int32Array }): Promise<void> {
+        const { width, height, pixels } = picture;
+        const rgba = new ImageData(width, height);
+        const target = new Uint32Array(rgba.data.buffer);
+        for (let i = 0; i < pixels.length; i++) {
+            const p = pixels[i];
+            target[i] = (p & 0xFF00FF00) | ((p >>> 16) & 255) | ((p & 255) << 16); // little endian ABGR
+        }
+        return createImageBitmap(rgba).then((bitmap) => {
+            image.data = bitmap;
+        });
+    }
+
     /**
      * Decodes one PNG constant. Primary path: createImageBitmap(Blob) — no base64 (the old
      * toBase64 built the string one character at a time over the whole PNG), decoding happens
@@ -1052,6 +1082,11 @@ export class DirectDraw {
      */
     private prepareImage(image: DecodedProtoImage): Promise<void> {
         const data = image.data as Uint8Array;
+        // tslint:disable-next-line:no-any
+        if (data != null && (data as any).pixels != null) {
+            // tslint:disable-next-line:no-any
+            return this.preparePixels(image, data as any);
+        }
         if (data == null || data.byteLength === 0 || !(data instanceof Uint8Array)) {
             image.data = typeof Image !== "undefined" ? new Image() : (DirectDraw.newCanvas(1, 1) as unknown as HTMLImageElement);
             return Promise.resolve();
@@ -1075,6 +1110,7 @@ export class DirectDraw {
                     image.data = img;
                     resolveImg();
                 };
+                img.onerror = () => resolveImg();
                 img.src = dataurl;
             } else {
                 image.data = img;
@@ -1333,11 +1369,14 @@ export class DirectDraw {
                             reject(error);
                             this.config.onErrorMessage(error);
                         });
+                    } else {
+                        resolve(imageContext.canvas);
                     }
                 } else {
                     reject(new Error("ctx is null"));
                 }
             }).catch((error) => {
+            reject(error); // or the next picture would wait forever
             this.config.onErrorMessage(error);
         });
     }

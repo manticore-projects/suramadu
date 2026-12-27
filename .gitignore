@@ -39,3 +39,6 @@ audit.log*
 .openapi-generator-ignore
 .openapi-generator
 /CHANGELOG.md
+
+# TypeScript output of npm run wire-test
+.tmp/

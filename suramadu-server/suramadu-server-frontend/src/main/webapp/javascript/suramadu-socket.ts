@@ -4,6 +4,8 @@ import { appFrameProtoIn } from "./proto/proto.in";
 import { serverBrowserFrameProto } from "./proto/proto.frame";
 import { commonProto } from "./proto/proto.common";
 import { fixConnectionUrl, getToken } from './suramadu-util';
+import { WireCodec } from './wire/wire-codec';
+import { createWireDecoder } from './wire/wire-decoder';
 
 export const socketInjectable = {
     cfg: 'webswing.config' as const,
@@ -57,6 +59,17 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
     private socket?: WebSocket;
     private instanceId?: string;
     private autoLogout: boolean | null = null;
+
+    /**
+     * Suramadu's own format, or null for Protobuf. Both codecs learn from every message, so they
+     * belong to exactly one connection and need all its messages in their order.
+     */
+    private wire: { reader: WireCodec, writer: WireCodec } | null = null;
+    /** After an error, this page stays with Protobuf. */
+    private wireFailed = false;
+    /** What was sent in the same moment goes in one message, e.g. paint acknowledge and timestamps. */
+    // tslint:disable-next-line:no-any
+    private outbox: any[] = [];
     private responseHandlers: { [K: string]: (result: JsResultMsgOrError) => void } = {};
 
     public provides() {
@@ -82,6 +95,7 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
 
     public dispose() {
         if (this.socket ) {
+            this.flushOutbox();
             this.socket.onclose = null;
             this.socketOpen = false;
             this.socket.close(1000, "Disconnecting instance.");
@@ -92,8 +106,12 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
     }
 
     public send(message: AppFrameIn) {
-        const appFrameProto = serverBrowserFrameProto.BrowserToServerFrameMsgInProto.create();
         const proto = appFrameProtoIn.AppFrameMsgInProto.fromObject(message);
+        if (this.wire != null) {
+            this.sendWire({ appFrameMsgIn: proto });
+            return;
+        }
+        const appFrameProto = serverBrowserFrameProto.BrowserToServerFrameMsgInProto.create();
         const msg = appFrameProtoIn.AppFrameMsgInProto.encode(proto).finish();
         appFrameProto.appFrameMsgIn = msg;
         this.sendAppFrame(appFrameProto);
@@ -155,19 +173,49 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
         this.instanceId = undefined;
 	}
 
+    // tslint:disable-next-line:no-any
+    private sendWire(message: any) {
+        if (this.socket == null) {
+            return;
+        }
+        if (!this.socketOpen) {
+            this.showDisconnected();
+            return;
+        }
+        this.outbox.push(message);
+        if (this.outbox.length === 1) {
+            Promise.resolve().then(() => this.flushOutbox());
+        }
+    }
+
+    private flushOutbox() {
+        const messages = this.outbox;
+        this.outbox = [];
+        if (messages.length > 0 && this.wire != null && this.socket != null && this.socket.readyState === this.socket.OPEN) {
+            this.socket.send(this.wire.writer.write(messages) as BufferSource);
+        }
+    }
+
+    private showDisconnected() {
+        if (this.api.currentDialog() !== this.api.dialogs.sessionStolenNotification
+            && this.api.currentDialog() !== this.api.dialogs.disconnectedDialog
+            && this.api.currentDialog() !== this.api.dialogs.reconnectingDialog) {
+            this.api.showDialog(this.api.dialogs.disconnectedDialog);
+        }
+    }
+
     private sendAppFrame(appFrameProto: serverBrowserFrameProto.BrowserToServerFrameMsgInProto) {
+        if (this.wire != null) {
+            // copies the values and converts them to the right types
+            this.sendWire(serverBrowserFrameProto.BrowserToServerFrameMsgInProto.fromObject(appFrameProto.toJSON()));
+            return;
+        }
         if (this.socket && this.socket != null) {
             if (this.socketOpen) {
                 const appFrame = serverBrowserFrameProto.BrowserToServerFrameMsgInProto.encode(appFrameProto).finish();
                 this.sendAppFrameInternal(appFrame);
             } else {
-                if (this.api.currentDialog() === this.api.dialogs.sessionStolenNotification
-                    || this.api.currentDialog() === this.api.dialogs.disconnectedDialog
-                    || this.api.currentDialog() === this.api.dialogs.reconnectingDialog) {
-                    return;
-                } else {
-                    this.api.showDialog(this.api.dialogs.disconnectedDialog);
-                }
+                this.showDisconnected();
             }
         }
     }
@@ -196,7 +244,10 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
             connectionUrl = fixConnectionUrl(this.api.cfg.mirrorConnectionUrl!);
         }
         const wsBaseUrl = connectionUrl.replace(/(http)(s)?\:\/\//, "ws$2://");
-        let url = wsBaseUrl + 'async/swing-bin';
+        const reader = this.isWireEnabled() ? createWireDecoder() : null;
+        this.wire = reader != null ? { reader, writer: WireCodec.writer() } : null;
+        this.outbox = [];
+        let url = wsBaseUrl + (this.wire != null ? 'async/swing-wire' : 'async/swing-bin');
         if (this.api.cfg.recordingPlayback) {
             url = wsBaseUrl + 'async/swing-play';
         }
@@ -234,50 +285,27 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
         this.socket.onmessage = (event) => {
             this.retryNumber = 0;
             const receivedTimestamp = new Date().getTime();
+            let frames: SocketFrameMessage[];
             try {
-                const frame: SocketFrameMessage = this.decodeResponse(event.data);
-                let data: AppFrame = {};
-
-                if (frame.pong != null) {
-                    this.api.pong(frame.pong);
-                    return;
-                }
-
-                if (frame.connectionInfo != null) {
-                    // tslint:disable-next-line: no-console
-                    console.log("Connected to server [" + frame.connectionInfo.serverId + "] and session pool [" + frame.connectionInfo.sessionPoolId + "].")
-                    this.autoLogout = frame.connectionInfo.autoLogout!;
-                }
-
-                if (frame.appFrameMsgOut && frame.appFrameMsgOut != null) {
-                    const appFrameProto = appFrameProtoOut.AppFrameMsgOutProto.decode(frame.appFrameMsgOut);
-                    const appFrameData: AppFrameOut = appFrameProtoOut.AppFrameMsgOutProto.toObject(appFrameProto);
-                    data = appFrameData;
-
-                    if (data.instanceId != null) {
-                        this.instanceId = data.instanceId;
-                    }
-                    // javascript2java response handling
-                    if (data.javaResponse != null && data.javaResponse.correlationId != null) {
-                        const correlationId = data.javaResponse.correlationId;
-                        if (this.responseHandlers[correlationId] != null) {
-                            const callback = this.responseHandlers[correlationId];
-                            delete this.responseHandlers[correlationId];
-                            callback(data.javaResponse);
-                        }
-                    }
-                    data.receivedTimestamp = receivedTimestamp;
-                }
-
-                this.api.processMessage(data);
+                frames = this.wire == null ? [this.decodeResponse(event.data)]
+                    : this.wire.reader.read(new Uint8Array(event.data)).map((message) =>
+                        message instanceof Uint8Array ? this.decodeResponse(message) : message);
             } catch (e) {
                 console.error((e as Error).stack);
+                if (this.wire != null) {
+                    this.wireFailed = true;
+                    this.socket!.close(); // onclose connects again
+                }
                 return;
             }
+            frames.forEach((frame) => this.processFrame(frame, receivedTimestamp));
         };
 
-        this.socket.onclose = (_event) => {
+        this.socket.onclose = (event) => {
             this.socketOpen = false;
+            if (event.code === 1007) { // the server couldn't read a message
+                this.wireFailed = true;
+            }
             this.api.disposePing();
             this.autoLogout = null;
 
@@ -305,7 +333,60 @@ export class SocketModule extends ModuleDef<typeof socketInjectable, ISocketServ
         };
     }
 
-    private decodeResponse(message: ArrayBuffer): SocketFrameMessage {
+    private processFrame(frame: SocketFrameMessage, receivedTimestamp: number) {
+        if (frame.pong != null) {
+            this.api.pong(frame.pong);
+            return;
+        }
+        try {
+            let data: AppFrame = {};
+
+            if (frame.connectionInfo != null) {
+                // tslint:disable-next-line: no-console
+                console.log("Connected to server [" + frame.connectionInfo.serverId + "] and session pool [" + frame.connectionInfo.sessionPoolId + "].")
+                this.autoLogout = frame.connectionInfo.autoLogout!;
+            }
+
+            if (frame.appFrameMsgOut && frame.appFrameMsgOut != null) {
+                data = frame.appFrameMsgOut instanceof Uint8Array
+                    ? appFrameProtoOut.AppFrameMsgOutProto.toObject(appFrameProtoOut.AppFrameMsgOutProto.decode(frame.appFrameMsgOut))
+                    : frame.appFrameMsgOut as AppFrameOut;
+
+                if (data.instanceId != null) {
+                    this.instanceId = data.instanceId;
+                }
+                // javascript2java response handling
+                if (data.javaResponse != null && data.javaResponse.correlationId != null) {
+                    const correlationId = data.javaResponse.correlationId;
+                    if (this.responseHandlers[correlationId] != null) {
+                        const callback = this.responseHandlers[correlationId];
+                        delete this.responseHandlers[correlationId];
+                        callback(data.javaResponse);
+                    }
+                }
+                data.receivedTimestamp = receivedTimestamp;
+            }
+
+            this.api.processMessage(data);
+        } catch (e) {
+            console.error((e as Error).stack);
+            return;
+        }
+    }
+
+    /**
+     * Not for the mirror view and the playback, which have their own endpoints, and not for the
+     * experimental render worker, which decodes Protobuf itself. {@code ?wire=false} in the
+     * address of the page switches it off for a comparison.
+     */
+    private isWireEnabled(): boolean {
+        const parameters = new URLSearchParams(window.location.search);
+        return !this.wireFailed && !this.api.cfg.recordingPlayback && !this.api.cfg.mirror
+            && parameters.get('wire') === 'true' && parameters.get('ddWorker') !== 'true'
+            && typeof createImageBitmap === 'function';
+    }
+
+    private decodeResponse(message: ArrayBuffer | Uint8Array): SocketFrameMessage {
         if (message.byteLength === 1) {
             return {};// ignore atmosphere heartbeat
         }

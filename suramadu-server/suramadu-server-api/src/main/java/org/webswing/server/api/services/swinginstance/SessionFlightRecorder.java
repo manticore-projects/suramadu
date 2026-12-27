@@ -11,7 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.time.temporal.ChronoUnit;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.function.LongSupplier;
 import java.util.zip.Deflater;
@@ -74,6 +74,7 @@ public final class SessionFlightRecorder {
   private Deflater deflater;
   private byte[] buffer;
   private boolean finished;
+  private boolean wire;
 
   // set while a frame is scanned
   private long frameFonts;
@@ -106,8 +107,10 @@ public final class SessionFlightRecorder {
   /**
    * @param message the complete message to the browser, before the WebSocket compresses it
    * @param appFrame the encoded frame of the application inside, or null
+   * @param transmitted size as handed to the WebSocket; it differs from the message when it was
+   *        sent in Suramadu's own format, which the WebSocket doesn't compress
    */
-  public synchronized void sent(byte[] message, byte[] appFrame) {
+  public synchronized void sent(byte[] message, byte[] appFrame, int transmitted) {
     if (!enabled || finished) {
       return;
     }
@@ -121,7 +124,8 @@ public final class SessionFlightRecorder {
       }
     }
 
-    long compressed = compress(message);
+    wire = transmitted != message.length;
+    long compressed = wire ? transmitted : compress(message);
     sentMessages++;
     sentBytes += message.length;
     sentCompressed += compressed;
@@ -195,6 +199,7 @@ public final class SessionFlightRecorder {
     text.append(" duration=").append(seconds(duration));
     text.append(" active=").append(seconds(Math.min(activeSeconds, duration)));
     text.append(" connections=").append(connections);
+    text.append(" format=").append(wire ? "wire" : "protobuf");
     text.append(" | sent: messages=").append(sentMessages).append(" frames=").append(frames);
     text.append(" raw=").append(size(sentBytes));
     text.append(" compressed=").append(size(sentCompressed));
@@ -210,7 +215,7 @@ public final class SessionFlightRecorder {
     if (slowestTime > 0) {
       text.append(" slowest at ").append(LocalTime
           .ofInstant(Instant.ofEpochMilli(slowestTime), ZoneId.systemDefault())
-          .truncatedTo(ChronoUnit.SECONDS));
+          .format(DateTimeFormatter.ofPattern("HH:mm:ss")));
     }
     return text.toString();
   }
