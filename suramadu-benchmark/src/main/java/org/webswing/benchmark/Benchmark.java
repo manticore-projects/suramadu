@@ -34,12 +34,13 @@ import java.util.Random;
  * <li>{@code IDLE} — nothing dirty: baseline noise floor (should produce near-zero frames).</li>
  * <li>{@code WORKFLOW} — an office application operating itself, see {@link Workflow}. The only
  * scene with a fixed number of steps instead of a fixed time (one step every
- * {@code -Dbenchmark.workflowStepMs=N}, default 100), and thus the one to compare traffic with.</li>
+ * {@code -Dbenchmark.workflowStepMs=N}, default 100), and thus the one to compare traffic
+ * with.</li>
  * </ul>
- * The scenes to run can be given as argument, separated by commas; the default is
- * {@code WORKFLOW}, and {@code ALL} means the others. Afterwards it prints {@code BENCHMARK DONE} and exits, which ends the session
- * and writes its summary to the server log. {@code -Dbenchmark.exit=false} keeps the window open
- * until it is closed.
+ * The scenes to run can be given as argument, separated by commas; the default is {@code WORKFLOW},
+ * and {@code ALL} means the others. Afterwards it prints {@code BENCHMARK DONE} and exits, which
+ * ends the session and writes its summary to the server log. {@code -Dbenchmark.exit=false} keeps
+ * the window open until it is closed.
  *
  * <p>
  * Run a saturation variant by adding {@code -Dwebswing.drawDelayMs=1} to vmArgs.
@@ -66,8 +67,8 @@ public class Benchmark {
     // an address without args leaves the variable of the configuration as it is
     boolean given = args.length > 0 && !args[0].isBlank() && !args[0].startsWith("$");
     String scenes = given ? args[0] : "WORKFLOW";
-    SwingUtilities.invokeLater(() -> new Benchmark()
-        .start(("ALL".equals(scenes) ? ALL_SCENES : scenes).split(",")));
+    SwingUtilities.invokeLater(
+        () -> new Benchmark().start(("ALL".equals(scenes) ? ALL_SCENES : scenes).split(",")));
   }
 
   private void start(String[] scenes) {

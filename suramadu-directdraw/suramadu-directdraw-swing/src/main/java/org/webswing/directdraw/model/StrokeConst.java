@@ -19,9 +19,9 @@ public class StrokeConst extends ImmutableDrawConstantHolder<BasicStroke> {
   @Override
   public byte[] toMessage() {
     // the numbers for join and cap are those of BasicStroke
-    MessageWriter model = new MessageWriter().float32(1, value.getLineWidth())
-        .float32(2, value.getMiterLimit()).uint32(3, value.getLineJoin())
-        .uint32(4, value.getEndCap());
+    MessageWriter model =
+        new MessageWriter().float32(1, value.getLineWidth()).float32(2, value.getMiterLimit())
+            .uint32(3, value.getLineJoin()).uint32(4, value.getEndCap());
     if (value.getDashArray() != null) {
       for (float d : value.getDashArray()) {
         model.float32(5, d);

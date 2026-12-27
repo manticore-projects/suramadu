@@ -34,8 +34,7 @@ final class ProtoSchema {
 
   /** {@code message} is set for messages, {@code values} for enums. */
   record Field(String name, int number, boolean repeated, boolean required, Type type,
-      Message message, Map<String, Integer> values) {
-  }
+      Message message, Map<String, Integer> values) {}
 
   static final class Message {
     final String name;
@@ -55,8 +54,7 @@ final class ProtoSchema {
     }
   }
 
-  private record PendingField(Message owner, String label, String type, String name, int number) {
-  }
+  private record PendingField(Message owner, String label, String type, String name, int number) {}
 
   private static final Pattern COMMENT = Pattern.compile("//[^\n]*|/\\*.*?\\*/", Pattern.DOTALL);
   private static final Pattern TOKEN = Pattern.compile("[\\w.]+|\"[^\"]*\"|'[^']*'|\\S");

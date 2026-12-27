@@ -35,15 +35,13 @@ public class ProtoMapper {
   /** Protects the stack, messages from the browser can be nested to any depth. */
   private static final int MAX_DEPTH = 100;
 
-  private record Key(Class<?> model, Message message) {
-  }
+  private record Key(Class<?> model, Message message) {}
 
   /**
    * A field of a message together with the field of the model class. One of them can be missing,
    * which is an error as soon as it has a value.
    */
-  private record Binding(ProtoSchema.Field proto, Field field, Class<?> type) {
-  }
+  private record Binding(ProtoSchema.Field proto, Field field, Class<?> type) {}
 
   private static final Map<Key, Binding[]> BINDINGS = new ConcurrentHashMap<>();
 
@@ -75,8 +73,7 @@ public class ProtoMapper {
     }
     try {
       T result = msgInClass.getDeclaredConstructor().newInstance();
-      decodeMessage(new ProtoReader(bytes), result, message(msgInClass, decodeSchema), 0,
-          false);
+      decodeMessage(new ProtoReader(bytes), result, message(msgInClass, decodeSchema), 0, false);
       return result;
     } catch (Exception e) {
       throw new IOException("decoding " + msgInClass + " from ProtoBuffer format failed!", e);
@@ -191,8 +188,7 @@ public class ProtoMapper {
       }
     }
     for (int i = 0; i < bindings.length; i++) {
-      if (bindings[i].proto != null && bindings[i].proto.required() && !found[i]
-          && !merge) {
+      if (bindings[i].proto != null && bindings[i].proto.required() && !found[i] && !merge) {
         throw missing(bindings[i].proto, message);
       }
     }
@@ -300,8 +296,8 @@ public class ProtoMapper {
       }
       field.setAccessible(true);
       ProtoSchema.Field proto = message.field(field.getName());
-      bindings.add(
-          new Binding(proto, field, proto == null ? null : valueType(model, field, proto)));
+      bindings
+          .add(new Binding(proto, field, proto == null ? null : valueType(model, field, proto)));
     }
     for (ProtoSchema.Field proto : message.fields) {
       if (bindings.stream().noneMatch(b -> b.proto == proto)) {
@@ -317,8 +313,7 @@ public class ProtoMapper {
     if (!proto.repeated()) {
       return field.getType();
     }
-    if (field.getType() == List.class
-        && field.getGenericType() instanceof ParameterizedType list) {
+    if (field.getType() == List.class && field.getGenericType() instanceof ParameterizedType list) {
       return (Class<?>) list.getActualTypeArguments()[0];
     }
     throw new IOException(

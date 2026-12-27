@@ -198,6 +198,10 @@ public interface Constants {
   int SWING_SCREEN_HEIGHT_MIN = 300;
   String SWING_SCREEN_VALIDATION_DISABLED = "webswing.disableWindowPositionValidation";
   String PAINT_ACK_TIMEOUT = "webswing.paintAckTimeout";
+  String MAX_FRAMES_IN_FLIGHT = "webswing.maxFramesInFlight";
+  int MAX_FRAMES_IN_FLIGHT_DEFAULT = 8;
+  String DRAW_DELAY_MS = "webswing.drawDelayMs";
+  int DRAW_DELAY_MS_DEFAULT = 33;
 
 
 

@@ -78,8 +78,8 @@ public class PathConst extends MutableDrawConstantHolder<Shape> {
         case PathIterator.SEG_MOVETO -> path.moveTo(pts[p], pts[p + 1]);
         case PathIterator.SEG_LINETO -> path.lineTo(pts[p], pts[p + 1]);
         case PathIterator.SEG_QUADTO -> path.quadTo(pts[p], pts[p + 1], pts[p + 2], pts[p + 3]);
-        case PathIterator.SEG_CUBICTO -> path.curveTo(pts[p], pts[p + 1], pts[p + 2], pts[p + 3],
-            pts[p + 4], pts[p + 5]);
+        case PathIterator.SEG_CUBICTO ->
+          path.curveTo(pts[p], pts[p + 1], pts[p + 2], pts[p + 3], pts[p + 4], pts[p + 5]);
         default -> path.closePath();
       }
       p += getPointCount(types[i]);

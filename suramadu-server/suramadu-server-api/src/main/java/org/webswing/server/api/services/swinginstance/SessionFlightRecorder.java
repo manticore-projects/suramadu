@@ -208,9 +208,9 @@ public final class SessionFlightRecorder {
     text.append(" | ms (median/p95/max): total=").append(total).append(" build=").append(build);
     text.append(" network=").append(network).append(" browser=").append(browser);
     if (slowestTime > 0) {
-      text.append(" slowest at ").append(LocalTime
-          .ofInstant(Instant.ofEpochMilli(slowestTime), ZoneId.systemDefault())
-          .truncatedTo(ChronoUnit.SECONDS));
+      text.append(" slowest at ")
+          .append(LocalTime.ofInstant(Instant.ofEpochMilli(slowestTime), ZoneId.systemDefault())
+              .truncatedTo(ChronoUnit.SECONDS));
     }
     return text.toString();
   }

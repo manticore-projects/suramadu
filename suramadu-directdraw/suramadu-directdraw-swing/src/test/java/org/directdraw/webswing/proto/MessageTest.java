@@ -56,9 +56,10 @@ class MessageTest {
     path.quadTo(5, 6, 7, 8);
     path.curveTo(9, 10, 11, 12, 13, 14);
     path.closePath();
-    check(new PathConst(dd, path), "0801100010011002100310041d0000803f1d000000401d000040401d000080401d0000a0401d0000"
-         + "c0401d0000e0401d000000411d000010411d000020411d000030411d000040411d000050411d0000"
-         + "6041");
+    check(new PathConst(dd, path),
+        "0801100010011002100310041d0000803f1d000000401d000040401d000080401d0000a0401d0000"
+            + "c0401d0000e0401d000000411d000010411d000020411d000030411d000040411d000050411d0000"
+            + "6041");
     Shape copy = new PathConst(dd, path).getValue();
     assertEquals(new PathConst(dd, path), new PathConst(dd, copy));
   }
@@ -81,13 +82,15 @@ class MessageTest {
     check(new ColorConst(dd, a), "0d04030201");
     check(new GradientConst(dd, new GradientPaint(-1, 2, a, 300, 4, b, true)),
         "0801100418d80420082d040302012dffffffff3500000000350000803f3802");
-    check(new LinearGradientConst(dd,
-        new LinearGradientPaint(-1, 2, 300, 4, fractions, colors, CycleMethod.REFLECT)),
-        "0801100418d80420082d040302012dffffffff2dffffffff3500000000350000003f350000803f38"
-         + "01");
-    check(new RadialGradientConst(dd, new RadialGradientPaint(1, 2, 3, -4, 5, fractions, colors,
-        CycleMethod.REPEAT)), "080210041807200a2806350403020135ffffffff35ffffffff3d000000003d0000003f3d0000803f"
-         + "4002");
+    check(
+        new LinearGradientConst(dd,
+            new LinearGradientPaint(-1, 2, 300, 4, fractions, colors, CycleMethod.REFLECT)),
+        "0801100418d80420082d040302012dffffffff2dffffffff3500000000350000003f350000803f38" + "01");
+    check(
+        new RadialGradientConst(dd,
+            new RadialGradientPaint(1, 2, 3, -4, 5, fractions, colors, CycleMethod.REPEAT)),
+        "080210041807200a2806350403020135ffffffff35ffffffff3d000000003d0000003f3d0000803f"
+            + "4002");
     check(new CompositeConst(dd, AlphaComposite.SrcOver), "0803");
     check(new CompositeConst(dd, AlphaComposite.DstAtop.derive(0.5f)), "080b150000003f");
     check(new StrokeConst(dd, new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_BEVEL, 3,
@@ -111,8 +114,8 @@ class MessageTest {
   void instructionsAreInTheOrderOfTheDefinition() throws Exception {
     String proto = Files.readString(Path.of("../src/proto/javascript/directdraw.proto"));
     String list = proto.substring(proto.indexOf("enum InstructionProto {"));
-    Matcher value = Pattern.compile("(\\w+) = (\\d+);")
-        .matcher(list.substring(0, list.indexOf('}')));
+    Matcher value =
+        Pattern.compile("(\\w+) = (\\d+);").matcher(list.substring(0, list.indexOf('}')));
     List<String> names = new ArrayList<>();
     while (value.find()) {
       assertEquals(names.size(), Integer.parseInt(value.group(2)));

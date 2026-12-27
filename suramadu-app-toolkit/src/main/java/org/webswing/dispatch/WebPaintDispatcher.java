@@ -1,5 +1,6 @@
 package org.webswing.dispatch;
 
+import org.webswing.Constants;
 import org.webswing.model.app.out.AppToServerFrameMsgOut;
 import org.webswing.model.appframe.out.AppFrameMsgOut;
 import org.webswing.model.appframe.out.WindowMoveActionMsgOut;
@@ -25,6 +26,8 @@ public class WebPaintDispatcher extends AbstractPaintDispatcher {
   private volatile WindowMoveActionMsgOut moveAction;
 
   public WebPaintDispatcher() {
+    super(Integer.getInteger(Constants.MAX_FRAMES_IN_FLIGHT,
+        Constants.MAX_FRAMES_IN_FLIGHT_DEFAULT));
     Runnable sendUpdate = () -> {
       try {
         if (!isClientReadyToReceiveOrResetAfterTimedOut()) {
@@ -99,7 +102,7 @@ public class WebPaintDispatcher extends AbstractPaintDispatcher {
         AppLogger.error("contentSender:error", e);
       }
     };
-    Integer delay = Integer.getInteger("webswing.drawDelayMs", 33);
+    Integer delay = Integer.getInteger(Constants.DRAW_DELAY_MS, Constants.DRAW_DELAY_MS_DEFAULT);
     getExecutorService().scheduleWithFixedDelay(sendUpdate, delay, delay, TimeUnit.MILLISECONDS);
   }
 
