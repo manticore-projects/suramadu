@@ -74,4 +74,6 @@ public interface ConnectedSwingInstance extends RemoteSwingInstance {
 
   void updateProcessStatus(ProcessStatusEnum processStatus);
 
+  SessionFlightRecorder getFlightRecorder();
+
 }

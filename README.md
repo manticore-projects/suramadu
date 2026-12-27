@@ -434,6 +434,24 @@ A downloaded file can open in its program by itself, see
 
 ---
 
+## Session Summary in the Log
+
+At the end of each session the server writes one line to `webswing.log`, so a slow or expensive session can be judged afterwards (one line in the log, wrapped here):
+
+```
+Session summary [demo_…] app=/demo browser="Chrome-159.0.0.0" duration=1m01s active=0m36s connections=1
+ | sent: messages=638 frames=328 raw=1958.8KB compressed=755.8KB peak=414.3KB/s
+ | drawing: raw=855.9KB images: raw=0.0KB fonts: raw=1102.9KB compressed=595.9KB
+ | received: messages=1197 raw=32.5KB
+ | ms (median/p95/max): total=10/25/295 build=1/3/129 network=5/16/173 browser=3/11/114 slowest at 08:18:50
+```
+
+- `active`: seconds with at least one message to the browser.
+- `compressed`: size after WebSocket compression, calculated by the server.
+- `build`, `network`, `browser`: the application prepares the frame, transfer and waiting in both directions, the browser draws it. They need equal clocks for application and server, which is the case on one host.
+
+It contains sizes and times only, no content. Switch it off with `-Dwebswing.flightRecorder=false` on the server.
+
 ## Browser Configuration Tips
 
 ### Open downloaded files automatically

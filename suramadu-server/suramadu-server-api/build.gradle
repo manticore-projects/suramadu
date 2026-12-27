@@ -5,6 +5,7 @@ dependencies {
     implementation "org.apache.logging.log4j:log4j-core:${log4jVersion}"
     implementation "org.apache.logging.log4j:log4j-slf4j2-impl:${log4jVersion}"
     implementation "commons-logging:commons-logging:${commonsLoggingVersion}"
+    implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
     implementation "tools.jackson.core:jackson-databind:${jacksonVersion}"
     implementation "tools.jackson.core:jackson-core:${jacksonVersion}"
     implementation "com.fasterxml.jackson.core:jackson-annotations:2.20"

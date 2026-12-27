@@ -28,6 +28,7 @@ import org.webswing.model.common.in.SimpleEventMsgIn.SimpleEventType;
 import org.webswing.server.api.model.ProcessStatusEnum;
 import org.webswing.server.api.services.sessionpool.ServerSessionPoolConnector;
 import org.webswing.server.api.services.swinginstance.ConnectedSwingInstance;
+import org.webswing.server.api.services.swinginstance.SessionFlightRecorder;
 import org.webswing.server.api.services.swinginstance.SwingInstanceInfo;
 import org.webswing.server.api.services.websocket.*;
 import org.webswing.server.common.datastore.WebswingDataStoreModule;
@@ -92,6 +93,7 @@ public class SwingInstanceImpl implements Serializable, ConnectedSwingInstance {
   private final String goodbyeUrl;
 
   private final Date startedAt = new Date();
+  private final SessionFlightRecorder flightRecorder = new SessionFlightRecorder();
   private WebSocketUserInfo lastConnection;
 
   private Date endedAt; // finished instances only
@@ -567,6 +569,7 @@ public class SwingInstanceImpl implements Serializable, ConnectedSwingInstance {
   }
 
   private void processTimestampMessage(TimestampsMsgIn h) {
+    flightRecorder.drawn(h);
     if (!isStatisticsLoggingEnabled()) {
       return;
     }
@@ -730,8 +733,20 @@ public class SwingInstanceImpl implements Serializable, ConnectedSwingInstance {
 
   private void notifyExiting() {
     endedAt = new Date();
+    finishFlightRecorder();
     poolConnector.removeConnectedSwingInstance(this, false);
     logWarningHistory();
+  }
+
+  @Override
+  public SessionFlightRecorder getFlightRecorder() {
+    return flightRecorder;
+  }
+
+  private void finishFlightRecorder() {
+    PrimaryWebSocketConnection wc = webConnection;
+    WebSocketUserInfo info = wc == null ? lastConnection : wc.getUserInfo();
+    flightRecorder.finish(instanceId, pathMapping, info == null ? null : info.getUserBrowser());
   }
 
   @Override

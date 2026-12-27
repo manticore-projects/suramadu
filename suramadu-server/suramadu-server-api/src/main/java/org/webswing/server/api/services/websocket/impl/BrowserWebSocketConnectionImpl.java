@@ -141,6 +141,7 @@ public class BrowserWebSocketConnectionImpl extends AbstractWebSocketConnection
         return;
       }
 
+      instance.getFlightRecorder().received(frameWithLength.right());
       instance.handleBrowserMessage(frame);
 
       sessionPoolHolderService.logStatValue(instance.getInstanceId(), path,
@@ -213,6 +214,7 @@ public class BrowserWebSocketConnectionImpl extends AbstractWebSocketConnection
         // not yet connected
         return;
       }
+      instance.getFlightRecorder().sent(encoded, msgOut.getAppFrameMsgOut());
       sessionPoolHolderService.logStatValue(instance.getInstanceId(), path,
           StatisticsLogger.OUTBOUND_SIZE_METRIC, encoded.length);
     } catch (IOException e) {
@@ -230,6 +232,9 @@ public class BrowserWebSocketConnectionImpl extends AbstractWebSocketConnection
 
   @Override
   public void instanceConnected(ConnectedSwingInstance instance) {
+    if (this.instance != instance) { // called twice for a new session
+      instance.getFlightRecorder().connected();
+    }
     this.instance = instance;
 
     try {
